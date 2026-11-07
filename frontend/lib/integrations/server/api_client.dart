@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:hu_accomponist/integrations/server/ServerDiscovery.dart';
@@ -153,9 +154,16 @@ class ApiClient {
     required bool forceRefresh,
   }) async {
     final baseUrl = await _baseUrl(forceRefresh: forceRefresh);
+    final stopwatch = Stopwatch()..start();
     try {
       return await request(baseUrl);
-    } on Exception {
+    } on Exception catch (e) {
+      // Retried (or reported) by the caller; say why, or a failure here is
+      // invisible.
+      debugPrint(
+        '[Diagnostics] server: request to $baseUrl failed after '
+        '${stopwatch.elapsedMilliseconds} ms — ${e.runtimeType}: $e',
+      );
       return null;
     }
   }
