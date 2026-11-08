@@ -84,6 +84,10 @@ pub struct Detection {
     /// How sure the evidence source is that the note sounds (0..=1): the
     /// pitch network's activation (run_onnx.rs); 1 for this analyser.
     pub confidence: f32,
+    /// Stream time this note's key was last struck, from the pitch network's
+    /// onset output (run_onnx::Strikes). None from this analyser, and for a
+    /// key not struck yet.
+    pub strike_ms: Option<f32>,
 }
 
 /// Distance between two pitches in cents (100 cents = 1 semitone).
@@ -499,6 +503,7 @@ impl Analyzer {
             attack_level: self.short.level(target_hz),
             share,
             confidence: 1.0,
+            strike_ms: None,
         })
     }
 

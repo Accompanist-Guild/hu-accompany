@@ -188,6 +188,76 @@ python3 fixtures/piano/perform.py /tmp/t.json /tmp/run --seconds 45 --tempo 0.85
 cargo run --release --example practice -- /tmp/run/performance.wav /tmp/run/piece.json --truth /tmp/run/truth.json
 ```
 
+## Following a whole piece: the locator
+
+For a piece whose tempo is followed (the app's score mode), `locate.rs` decides
+where the player is, and the tracker listens around there:
+
+1. **Strikes.** The pitch network's onset output ("this key was struck just now")
+   is read as one event per key press (`run_onnx::Strikes`), timed within about
+   ±20 ms. "Is it sounding?" can't do that: it stays up as long as a string
+   rings, so a held note and the next one of that pitch look alike, and in
+   pedalled music everything rings.
+2. **Where the player is.** The locator keeps odds for every chord of the score
+   and updates them on each clear strike (onset ≥ 0.5, the keys struck within
+   35 ms taken as one chord): how well the keys match each chord, and how well
+   the time since the last strike fits the written gap at the player's tempo
+   (read from the recent matches). A wrong key mostly matches nothing and moves
+   nothing; a skipped passage or a restart is a jump the odds allow for, so the
+   player is found again. Where the odds are sure, the tracker's clock goes
+   (`NoteTracker::locate`), and it no longer waits for notes that weren't heard.
+3. **Which notes were played.** Around that clock, a written note starts only on
+   a fresh strike of its key (onset ≥ 0.3), within 250 ms, used by no other note,
+   and not from before the note was listened for (60 ms of grace). Its start is
+   the strike's time.
+4. **Wrong keys** (`stray.rs`) are checked 50 ms after they are heard, once the
+   locator has placed that moment, so a note played a little ahead of the clock
+   isn't reported as wrong.
+
+The exercises, held to their written tempo, and the DSP evidence work as before.
+
+### Measuring a change: the scoreboard
+
+`examples/bench.rs` runs a directory of clips through the real pipeline in the
+three situations a practice run comes down to, and scores what came out against
+what was really played:
+
+```sh
+python3 fixtures/real/fetch_maestro_pedal.py          # 12 real, pedalled piano clips, 6 to 20 notes a second
+cargo run --release --example bench -- fixtures/real/maestro_pedal/tune
+cargo run --release --example bench -- fixtures/real/maestro_pedal/tune --perfect-clock
+```
+
+- **exact**: every note played; the "written" times differ from the performance
+  by a steady 10% tempo gap and a slow wander, so the tempo has to be followed.
+- **stumble**: 2 s cut out of the audio at 10 s; the player carries on.
+- **decoys**: 1 note in 20 moved a semitone in the score, so it was never played.
+
+`found` = played notes credited, `false` = unplayed notes credited, `after` =
+found in the last third (did it come back?), `streak` = longest run of played
+notes missed, `wild` = credited more than 400 ms from where written, `alerts` =
+wrong keys reported in runs with none. `--perfect-clock` tells the score exactly
+when each note was played: what it still misses wasn't heard. Tune on `tune/`;
+run `heldout/` once a change is settled.
+
+Held-out real piano (2026-11-08):
+
+| | before the locator | now |
+|---|---|---|
+| found, every note played | 60% | 82% |
+| found, after a stumble | 36% | 77% |
+| unplayed notes credited (stumble) | 39% | 9% |
+| decoys credited | 2% | 5% |
+| credited to the wrong strike | 2% | 0% |
+| false wrong-key alerts | 85-179 | 12-21 |
+
+Rendered piano (`fixtures/piano/perform.py`, 6 pieces from Für Elise to the
+Revolutionary Étude): 94% → 96% found, and 49% → 94% after a stumble. With a
+perfect clock the same hearing finds ~88% of the real clips, so most of what is
+left is the locator's. Known gaps: one held-out clip (Scriabin) is placed only
+after ~160 notes; the same key written in both hands at once is credited once;
+reading the onset output costs ~15% more processing time.
+
 ## Audio intake and session lifecycle
 
 ```

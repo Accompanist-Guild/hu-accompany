@@ -35,16 +35,40 @@ pub const RUN_EVERY_FRAMES: usize = 16;
 pub const FRAME_MS: f64 = FRAME_HOP as f64 * 1000.0 / MODEL_RATE as f64;
 
 static MODEL: &[u8] = include_bytes!("../assets/basic_pitch_nmp.onnx");
-/// The model's per-key "note is sounding" output (the others are onsets and
-/// a finer pitch contour).
+/// The model's per-key "note is sounding" output.
 const NOTE_OUTPUT: &str = "StatefulPartitionedCall:1";
+/// Its per-key "was struck just now" output: a spike ~20 ms wide at the attack,
+/// where the note output rises and stays up for as long as the string rings.
+/// (The third output is a finer pitch contour.)
+const ONSET_OUTPUT: &str = "StatefulPartitionedCall:2";
+/// A key counts as struck when its onset output reaches this, and can be struck
+/// again once it has fallen below STRIKE_REARM. Untouched keys read ~0.1 (top 1%:
+/// ~0.28), a real strike averages 0.8-0.9. Sure enough to say where the player is
+/// (locate.rs).
+pub const STRIKE_ON: f32 = 0.5;
+pub const STRIKE_REARM: f32 = 0.3;
+/// Lower levels for whether a note the score expects there was played: the
+/// place is already known, so a softer strike counts. On real pedalled piano,
+/// 0.5 misses 6-31% of strikes, 0.3 2-11%.
+pub const NOTE_STRIKE_ON: f32 = 0.3;
+pub const NOTE_STRIKE_REARM: f32 = 0.2;
 
-/// One output frame: how likely each key is sounding, 0..=1.
+/// The network's reading of one frame, per key, 0..=1.
+#[derive(Clone, Debug)]
+pub struct KeyReadings {
+    /// How likely the key is sounding.
+    pub keys: [f32; KEYS],
+    /// How likely the key was struck in this frame.
+    pub onsets: [f32; KEYS],
+}
+
+/// One output frame.
 #[derive(Clone, Debug)]
 pub struct NetFrame {
     /// Global frame number since the stream started (frame start = index × FRAME_MS).
     pub index: i64,
     pub keys: [f32; KEYS],
+    pub onsets: [f32; KEYS],
 }
 
 impl NetFrame {
@@ -64,13 +88,59 @@ pub fn key_index(hz: f64) -> Option<usize> {
     (0..KEYS as i32).contains(&k).then_some(k as usize)
 }
 
+/// When each key was last struck, read off the network's onset output: one
+/// time per strike, however many frames its spike lasts.
+pub struct Strikes {
+    last_ms: [Option<f32>; KEYS],
+    armed: [bool; KEYS],
+    on: f32,
+    rearm: f32,
+}
+
+impl Default for Strikes {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Strikes {
+    /// At STRIKE_ON / STRIKE_REARM.
+    pub fn new() -> Self {
+        Self::with_levels(STRIKE_ON, STRIKE_REARM)
+    }
+
+    pub fn with_levels(on: f32, rearm: f32) -> Self {
+        Self { last_ms: [None; KEYS], armed: [true; KEYS], on, rearm }
+    }
+
+    /// Reads one frame; returns the keys struck in it.
+    pub fn update(&mut self, frame: &NetFrame) -> Vec<usize> {
+        let mut struck = Vec::new();
+        for (k, &level) in frame.onsets.iter().enumerate() {
+            if self.armed[k] && level >= self.on {
+                self.last_ms[k] = Some(frame.start_ms());
+                self.armed[k] = false;
+                struck.push(k);
+            } else if level < self.rearm {
+                self.armed[k] = true;
+            }
+        }
+        struck
+    }
+
+    /// Stream time of the latest strike of the key nearest `hz`.
+    pub fn last_ms(&self, hz: f64) -> Option<f32> {
+        key_index(hz).and_then(|k| self.last_ms[k])
+    }
+}
+
 /// Evidence that `target_hz` sounds in network frame `frame`: its key's
 /// activation (confidence) and that activation over the strongest semitone
 /// neighbour the score doesn't expect (dominance: a wrong note mostly shows up
 /// as spill-over from the real note next door, which the network rates higher).
 /// Pitch in cents and the attack level come from `analyzer`, which must have
-/// analysed audio centred on the same moment.
-pub fn neural_evidence(frame: &NetFrame, analyzer: &Analyzer, target_hz: f64, expected_hz: &[f64]) -> Option<Detection> {
+/// analysed audio centred on the same moment. `strikes` says when the key was last struck.
+pub fn neural_evidence(frame: &NetFrame, strikes: &Strikes, analyzer: &Analyzer, target_hz: f64, expected_hz: &[f64]) -> Option<Detection> {
     let confidence = frame.keys[key_index(target_hz)?];
     let strongest_rival = [-1.0, 1.0]
         .into_iter()
@@ -80,7 +150,14 @@ pub fn neural_evidence(frame: &NetFrame, analyzer: &Analyzer, target_hz: f64, ex
         .fold(0.0, f32::max);
     let dominance = if strongest_rival > 0.0 { confidence / strongest_rival } else { f32::INFINITY };
     let pitch_hz = analyzer.measured_pitch(target_hz).filter(|&p| cents(p, target_hz).abs() < 50.0).unwrap_or(target_hz);
-    Some(Detection { pitch_hz, dominance, attack_level: analyzer.attack_level(target_hz), share: 1.0, confidence })
+    Some(Detection {
+        pitch_hz,
+        dominance,
+        attack_level: analyzer.attack_level(target_hz),
+        share: 1.0,
+        confidence,
+        strike_ms: strikes.last_ms(target_hz),
+    })
 }
 
 pub struct PitchNet {
@@ -92,23 +169,25 @@ impl PitchNet {
         let mut model = tract_onnx::onnx()
             .model_for_read(&mut std::io::Cursor::new(MODEL))?
             .with_input_fact(0, f32::fact([1, WINDOW, 1]).into())?;
-        let note = model
-            .find_outlet_label(NOTE_OUTPUT)
-            .ok_or_else(|| TractError::msg(format!("model has no output {NOTE_OUTPUT}")))?;
-        model.select_output_outlets(&[note])?;
+        let outlet = |name: &str| model.find_outlet_label(name).ok_or_else(|| TractError::msg(format!("model has no output {name}")));
+        let outlets = [outlet(NOTE_OUTPUT)?, outlet(ONSET_OUTPUT)?];
+        model.select_output_outlets(&outlets)?;
         let plan = model.into_optimized()?.into_runnable()?;
         Ok(Self { plan })
     }
 
-    /// Key activations for one window of WINDOW samples at MODEL_RATE:
+    /// Key readings for one window of WINDOW samples at MODEL_RATE:
     /// frame i covers samples i·FRAME_HOP onwards.
-    pub fn infer(&self, window: &[f32]) -> TractResult<Vec<[f32; KEYS]>> {
+    pub fn infer(&self, window: &[f32]) -> TractResult<Vec<KeyReadings>> {
         assert_eq!(window.len(), WINDOW, "window must be WINDOW samples");
         let input: Tensor = tract_ndarray::Array3::from_shape_vec((1, WINDOW, 1), window.to_vec())?.into();
         let out = self.plan.run(tvec!(input.into()))?;
-        let view = out[0].to_plain_array_view::<f32>()?;
-        Ok((0..view.shape()[1])
-            .map(|f| std::array::from_fn(|k| view[[0, f, k]]))
+        let (notes, onsets) = (out[0].to_plain_array_view::<f32>()?, out[1].to_plain_array_view::<f32>()?);
+        Ok((0..notes.shape()[1])
+            .map(|f| KeyReadings {
+                keys: std::array::from_fn(|k| notes[[0, f, k]]),
+                onsets: std::array::from_fn(|k| onsets[[0, f, k]]),
+            })
             .collect())
     }
 }
@@ -259,13 +338,13 @@ impl StreamingPitchNet {
                 .collect();
             let frames = self.net.infer(&window)?;
             let first = start / hop;
-            for (i, keys) in frames.into_iter().enumerate() {
+            for (i, readings) in frames.into_iter().enumerate() {
                 let index = first + i as i64;
                 let heard_after = end.div_euclid(hop) - (index + 1); // whole frames heard past this one
                 if index < self.next_frame || index < 0 || index > last_real || heard_after < LOOKAHEAD_FRAMES {
                     continue;
                 }
-                released.push(NetFrame { index, keys });
+                released.push(NetFrame { index, keys: readings.keys, onsets: readings.onsets });
                 self.next_frame = index + 1;
             }
             self.last_run_end = end;
@@ -307,17 +386,43 @@ mod tests {
         keys[A4] = 0.8;
         keys[A4 - 1] = 0.4; // G#4
         keys[A4 + 1] = 0.1; // A#4
-        let frame = NetFrame { index: 0, keys };
+        let frame = NetFrame { index: 0, keys, onsets: [0.0; KEYS] };
+        let strikes = Strikes::new();
         let mut analyzer = Analyzer::new(44100);
         analyzer.analyze(&a4_burst(44100, crate::dsp::FFT_SIZE as f32 / 44100.0, 0.0, 1.0));
         let (g_sharp4, a4) = (415.30, 440.0);
-        let d = neural_evidence(&frame, &analyzer, a4, &[a4]).unwrap();
+        let d = neural_evidence(&frame, &strikes, &analyzer, a4, &[a4]).unwrap();
         assert_eq!(d.confidence, 0.8);
         assert!((d.dominance - 2.0).abs() < 1e-5, "vs G#4: {}", d.dominance);
         assert!((d.pitch_hz - a4).abs() < 1.0, "measured {}", d.pitch_hz);
         // G#4 expected too (cluster chord): only A#4 is a rival.
-        let d = neural_evidence(&frame, &analyzer, a4, &[a4, g_sharp4]).unwrap();
+        let d = neural_evidence(&frame, &strikes, &analyzer, a4, &[a4, g_sharp4]).unwrap();
         assert!((d.dominance - 8.0).abs() < 1e-4, "vs A#4: {}", d.dominance);
+    }
+
+    #[test]
+    fn test_a_strike_is_one_time_however_many_frames_its_spike_lasts() {
+        let frame = |index: i64, a4: f32| {
+            let mut onsets = [0.0; KEYS];
+            onsets[A4] = a4;
+            NetFrame { index, keys: [0.0; KEYS], onsets }
+        };
+        let mut strikes = Strikes::new();
+        let a4 = 440.0;
+        assert_eq!(strikes.last_ms(a4), None);
+        for (i, level) in [0.1, 0.7, 0.9, 0.6, 0.4].into_iter().enumerate() {
+            strikes.update(&frame(10 + i as i64, level));
+        }
+        // Stamped where the spike first reached STRIKE_ON, not moved on by the rest of it.
+        assert_eq!(strikes.last_ms(a4), Some(frame(11, 0.0).start_ms()));
+        // Still above STRIKE_REARM: a second peak is the same strike.
+        strikes.update(&frame(15, 0.8));
+        assert_eq!(strikes.last_ms(a4), Some(frame(11, 0.0).start_ms()));
+        // Fallen below it, the key can be struck again.
+        strikes.update(&frame(16, 0.1));
+        strikes.update(&frame(17, 0.9));
+        assert_eq!(strikes.last_ms(a4), Some(frame(17, 0.0).start_ms()));
+        assert_eq!(strikes.last_ms(466.16), None, "only the key that was struck");
     }
 
     #[test]
@@ -326,9 +431,9 @@ mod tests {
         let frames = net.infer(&a4_burst(MODEL_RATE, WINDOW as f32 / MODEL_RATE as f32, 0.0, 1.0)).unwrap();
         assert_eq!(frames.len(), WINDOW_FRAMES);
         let mid = &frames[40]; // ~0.46 s, inside the tone
-        assert!(mid[A4] > 0.5, "A4 activation {}", mid[A4]);
-        assert!(mid[A4 - 1] < 0.2 && mid[A4 + 1] < 0.2, "neighbours {} {}", mid[A4 - 1], mid[A4 + 1]);
-        assert!(frames[150][A4] < 0.2, "silence at 1.7 s reads {}", frames[150][A4]);
+        assert!(mid.keys[A4] > 0.5, "A4 activation {}", mid.keys[A4]);
+        assert!(mid.keys[A4 - 1] < 0.2 && mid.keys[A4 + 1] < 0.2, "neighbours {} {}", mid.keys[A4 - 1], mid.keys[A4 + 1]);
+        assert!(frames[150].keys[A4] < 0.2, "silence at 1.7 s reads {}", frames[150].keys[A4]);
     }
 
     /// Streams `audio` in uneven chunks; returns every released frame.
