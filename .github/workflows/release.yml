@@ -45,9 +45,16 @@ jobs:
   macos:
     needs: [verify, version]
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      # Developer ID signing and notarizing (scripts/sign_macos.sh; docs/releasing.md says where each comes from).
+      # Without them the app is built unsigned, as before, and macOS warns whoever opens it.
+      MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v7
 
@@ -84,8 +91,14 @@ jobs:
             --build-number="$GITHUB_RUN_NUMBER" \
             "${defines[@]}"
 
+      - name: Sign the app (Developer ID)
+        run: scripts/sign_macos.sh app frontend/build/macos/Build/Products/Release/Accompanist.app
+
       - name: Package the .dmg
         run: scripts/package_macos_dmg.sh frontend/build/macos/Build/Products/Release/Accompanist.app Accompanist-macos.dmg
+
+      - name: Sign the .dmg and have Apple notarize it
+        run: scripts/sign_macos.sh dmg Accompanist-macos.dmg
 
       - name: Check the packaged app
         run: |
@@ -95,6 +108,13 @@ jobs:
           # Cheap, exact checks first: signature intact, both Mac CPU types present, and the microphone permission
           # reached the signed app (without it, recording fails silently in the sandbox).
           codesign --verify --deep --strict "$app"
+          if [ -n "$MACOS_CERT_P12_BASE64" ]; then
+            # What a downloader's Mac decides: Gatekeeper must accept both, as notarized Developer ID.
+            spctl --assess --type open --context context:primary-signature -vv Accompanist-macos.dmg 2>&1 | tee "$RUNNER_TEMP/dmg.txt"
+            grep -q 'source=Notarized Developer ID' "$RUNNER_TEMP/dmg.txt" || { echo "::error::Gatekeeper does not accept the .dmg as notarized"; exit 1; }
+            spctl --assess --type execute -vv "$app" 2>&1 | tee "$RUNNER_TEMP/app.txt"
+            grep -q 'source=Notarized Developer ID' "$RUNNER_TEMP/app.txt" || { echo "::error::Gatekeeper does not accept the app as notarized"; exit 1; }
+          fi
           archs="$(lipo -archs "$app/Contents/MacOS/Accompanist")"
           case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "::error::Not a universal build: $archs"; exit 1 ;; esac
           codesign -d --entitlements - "$app" 2>&1 | grep -q 'com.apple.security.device.audio-input' \

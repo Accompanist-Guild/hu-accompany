@@ -26,6 +26,27 @@ At **Settings > Secrets and variables > Actions** on GitHub, set:
 
 Then try the whole pipeline without publishing anything: **Actions > Release > Run workflow**. It builds and checks both apps and leaves them as downloads on the run page. Install each one on a real computer and play a few notes before pushing the first tag.
 
+## Signing the Mac app (needs the Apple Developer Program)
+
+With these five secrets set, the macOS job signs the app with your Developer ID, has Apple notarize the `.dmg`, and
+staples the result to it (`scripts/sign_macos.sh`), so it opens like any other app: no "Apple could not verify"
+warning. Without them it builds unsigned, as before. Set them at the same place as `APP_KEY`, all as **Secrets**.
+
+| Name | What it is | How to get it |
+|---|---|---|
+| `MACOS_CERT_P12_BASE64` | Your "Developer ID Application" certificate with its private key | Xcode > Settings > Accounts > your team > Manage Certificates > **+** > Developer ID Application (only the account holder can). Then Keychain Access > My Certificates > *Developer ID Application: …* > right-click > Export > `.p12`, with a password. In Terminal: `base64 -i Certificates.p12 \| pbcopy`, and paste. |
+| `MACOS_CERT_PASSWORD` | The password you gave the `.p12` | |
+| `NOTARY_KEY_P8_BASE64` | An App Store Connect API key, which notarizes | appstoreconnect.apple.com > Users and Access > Integrations > App Store Connect API > Team Keys > **+**, access *Developer*. Download the `.p8` (Apple lets you download it only once), then `base64 -i AuthKey_XXXXXXXXXX.p8 \| pbcopy`, and paste. |
+| `NOTARY_KEY_ID` | That key's Key ID | In the keys table, e.g. `XXXXXXXXXX` |
+| `NOTARY_ISSUER_ID` | Your team's Issuer ID | Above the keys table (a long id with dashes) |
+
+Keep the `.p12` and `.p8` somewhere safe (a password manager) and delete the copies in Downloads: anyone with them can
+sign apps as you. The certificate lasts 5 years; when it is renewed, update the first two secrets.
+
+Then try it with **Actions > Release > Run workflow**: the **Sign the .dmg and have Apple notarize it** step waits for
+Apple (usually a few minutes), and the check step fails unless macOS rates both the app and the `.dmg` "Notarized
+Developer ID". Download the `.dmg` from the run page and open it: no warning.
+
 ## Publishing an update
 
 1. Make the changes, and check them: `cd frontend && flutter analyze && flutter test`.
@@ -52,7 +73,7 @@ Every build gets `UPDATE_FEED` (GitHub's "latest release" address), which is wha
 
 ## What these builds are, and are not
 
-- **Not signed.** macOS shows a warning the first time, and Windows SmartScreen says it "protected your PC"; the release notes and the website say how to get past both. Removing the Mac warning needs an Apple Developer account (US$99/year) and a signing and notarizing step in the macOS job. Removing the Windows one needs a code-signing certificate (or Azure Trusted Signing) and a signing step before the installer is made; SmartScreen also relaxes as a signed app gets downloaded more.
+- **Signing.** The Mac app is signed and notarized once the secrets above are set; until then macOS shows a warning the first time. The Windows installer is not signed, so SmartScreen says it "protected your PC"; removing that needs a code-signing certificate (or Azure Trusted Signing) and a signing step before the installer is made, and SmartScreen also relaxes as a signed app gets downloaded more. The release notes and the website say how to get past whichever warnings are left.
 - **Updates are offered, not installed.** The app says a new version is out and downloads it; the person installs it. Installing silently in the background (Sparkle on the Mac, for example) needs the apps to be signed first.
 - **Windows needs WebView2** to show scores. Windows 11 has it, and Windows 10 gets it with Microsoft Edge; without it the score view says to install it.
 - **Needs a server.** Hum mode, the library and the quiz talk to the backend (`SERVER_URL`). The website's demo reads the same library through the server's public score routes.
