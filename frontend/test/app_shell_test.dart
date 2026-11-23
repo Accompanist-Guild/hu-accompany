@@ -9,11 +9,26 @@ import 'package:hu_accomponist/features/shell/disk_bar.dart';
 import 'package:hu_accomponist/features/shell/disk_drawer.dart';
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
 import 'package:hu_accomponist/features/shell/mini_disk.dart';
+import 'package:hu_accomponist/features/shell/menu_disk.dart';
 import 'package:hu_accomponist/features/shell/shell_controller.dart';
+import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
 import 'package:hu_accomponist/integrations/auth/auth_controller.dart';
 import 'package:hu_accomponist/integrations/auth/session_store.dart';
 
 import 'support/auth_fakes.dart';
+
+/// The page icons along the bottom bar, in order.
+Finder _barIcons() =>
+    find.descendant(of: find.byType(DiskBar), matching: find.byType(Icon));
+
+/// The bottom bar's icon for [icon].
+Finder _barIcon(IconData icon) => find.descendant(
+  of: find.byType(DiskBar),
+  matching: find.byWidgetPredicate((w) => w is Icon && w.icon == icon),
+);
+
+/// The bar marks the page being shown in gold.
+bool _marked(Icon icon) => icon.color == PracticePalette.gold;
 
 /// A page that remembers a count, to tell a page kept alive from a rebuilt one.
 class _Counter extends StatefulWidget {
@@ -124,22 +139,37 @@ void main() {
       await pumpShell(tester);
       expect(shell.index, PageSlot.home);
       expect(find.text('page:Home'), findsOneWidget);
-      final active = tester
-          .widgetList<MiniDisk>(find.byType(MiniDisk))
-          .where((disk) => disk.active);
+      final active = tester.widgetList<Icon>(_barIcons()).where(_marked);
       expect(active.single.icon, diskPages[PageSlot.home].icon);
+    });
+
+    testWidgets('a page without tabs has a still menu disk at the top left', (
+      tester,
+    ) async {
+      await pumpShell(tester);
+      shell.goTo(PageSlot.discussion);
+      await tester.pumpAndSettle();
+      final menu = tester.widget<MiniDisk>(
+        find.descendant(
+          of: find.byType(MenuDisk),
+          matching: find.byType(MiniDisk),
+        ),
+      );
+      expect(menu.icon, diskPages[PageSlot.discussion].icon);
+      expect(menu.spin, isFalse);
+      expect(tester.getTopLeft(find.byType(MenuDisk)).dx, lessThan(40));
+
+      // Tapping it opens the disk drawer.
+      await tester.tap(find.byType(MenuDisk));
+      await tester.pumpAndSettle();
+      expect(find.byType(BackdropFilter), findsOneWidget);
     });
 
     testWidgets('shows every disk, one marked', (tester) async {
       await pumpShell(tester);
-      final disks = tester.widgetList<MiniDisk>(
-        find.descendant(
-          of: find.byType(DiskBar),
-          matching: find.byType(MiniDisk),
-        ),
-      );
-      expect(disks.map((d) => d.icon), [for (final p in diskPages) p.icon]);
-      expect(disks.where((d) => d.active).length, 1);
+      final icons = tester.widgetList<Icon>(_barIcons());
+      expect(icons.map((d) => d.icon), [for (final p in diskPages) p.icon]);
+      expect(icons.where(_marked).length, 1);
     });
 
     testWidgets('the disks sit in a row, evenly spaced and centred', (
@@ -147,15 +177,7 @@ void main() {
     ) async {
       await pumpShell(tester);
       final centers = [
-        for (final page in diskPages)
-          tester.getCenter(
-            find.descendant(
-              of: find.byType(DiskBar),
-              matching: find.byWidgetPredicate(
-                (w) => w is MiniDisk && w.icon == page.icon,
-              ),
-            ),
-          ),
+        for (final page in diskPages) tester.getCenter(_barIcon(page.icon)),
       ];
       final step = centers[1].dx - centers[0].dx;
       for (var i = 1; i < centers.length; i++) {
@@ -174,14 +196,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       for (final page in diskPages) {
-        final rect = tester.getRect(
-          find.descendant(
-            of: find.byType(DiskBar),
-            matching: find.byWidgetPredicate(
-              (w) => w is MiniDisk && w.icon == page.icon,
-            ),
-          ),
-        );
+        final rect = tester.getRect(_barIcon(page.icon));
         expect(rect.left, greaterThanOrEqualTo(0), reason: page.title);
         expect(rect.right, lessThanOrEqualTo(320), reason: page.title);
       }
@@ -194,14 +209,9 @@ void main() {
       shell.goTo(PageSlot.account);
       await tester.pumpAndSettle();
       expect(find.text('page:User Account'), findsOneWidget);
-      final disks = tester.widgetList<MiniDisk>(
-        find.descendant(
-          of: find.byType(DiskBar),
-          matching: find.byType(MiniDisk),
-        ),
-      );
-      expect(disks.any((d) => d.icon == accountPage.icon), isFalse);
-      expect(disks.where((d) => d.active), isEmpty);
+      final icons = tester.widgetList<Icon>(_barIcons());
+      expect(icons.any((d) => d.icon == accountPage.icon), isFalse);
+      expect(icons.where(_marked), isEmpty);
     });
 
     testWidgets('dragging along the row does not change page', (tester) async {
@@ -213,36 +223,89 @@ void main() {
 
     testWidgets('tapping any disk goes to its page', (tester) async {
       await pumpShell(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(DiskBar),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is MiniDisk && w.icon == diskPages[PageSlot.minigames].icon,
-          ),
-        ),
-      );
+      await tester.tap(_barIcon(diskPages[PageSlot.minigames].icon));
       await tester.pumpAndSettle();
       expect(shell.index, PageSlot.minigames);
-      expect(find.text('page:Hum'), findsOneWidget);
+      expect(find.byKey(const ValueKey('picker')), findsOneWidget);
     });
 
     testWidgets('tapping the next disk goes to its page', (tester) async {
       await pumpShell(tester);
-      final practiceDisk = find.byWidgetPredicate(
-        (w) => w is MiniDisk && w.icon == diskPages[PageSlot.practiceRoom].icon,
-      );
+      final practiceDisk = _barIcon(diskPages[PageSlot.practiceRoom].icon);
       await tester.tap(practiceDisk);
       await tester.pumpAndSettle();
       expect(shell.index, PageSlot.practiceRoom);
       expect(find.text('practice:0'), findsOneWidget);
     });
 
+    for (final size in const [
+      Size(320, 568),
+      Size(844, 390),
+      Size(1280, 800),
+    ]) {
+      testWidgets('the game list fits at $size', (tester) async {
+        await pumpShell(tester);
+        tester.view.physicalSize = size;
+        shell.goTo(PageSlot.minigames);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.bySemanticsLabel('Play ECKO'), findsOneWidget);
+        expect(find.bySemanticsLabel('Play Quiz'), findsOneWidget);
+      });
+    }
+
+    testWidgets('Minigames lists the games; one is left by Exit', (
+      tester,
+    ) async {
+      await pumpShell(tester);
+      shell.goTo(PageSlot.minigames);
+      await tester.pumpAndSettle();
+
+      // A list to pick from, not a tab row and not a game already open.
+      expect(find.byKey(const ValueKey('picker')), findsOneWidget);
+      // Every word has a real style: no fallback yellow double underline.
+      for (final text in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('picker')),
+          matching: find.byType(Text),
+        ),
+      )) {
+        final style = DefaultTextStyle.of(
+          tester.element(find.byWidget(text)),
+        ).style;
+        expect(style.decoration, isNot(TextDecoration.underline));
+        expect(style.decorationStyle, isNot(TextDecorationStyle.double));
+      }
+      expect(find.text('page:ECKO'), findsNothing);
+      expect(find.text('page:Quiz'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Play Quiz'));
+      await tester.pumpAndSettle();
+      expect(find.text('page:Quiz'), findsOneWidget);
+      // No way to the other game from inside this one.
+      expect(find.bySemanticsLabel('Play ECKO'), findsNothing);
+      expect(find.text('ECKO'), findsNothing);
+
+      await tester.tap(find.text('Exit'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('picker')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Play ECKO'));
+      await tester.pumpAndSettle();
+      expect(find.text('page:ECKO'), findsOneWidget);
+
+      // Coming back to Minigames starts at the list again.
+      shell.goTo(PageSlot.home);
+      await tester.pumpAndSettle();
+      shell.goTo(PageSlot.minigames);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('picker')), findsOneWidget);
+    });
+
     testWidgets('pages are given the bar as part of their bottom inset', (
       tester,
     ) async {
       await pumpShell(tester);
-      shell.goTo(PageSlot.learning, tab: LearningTab.quiz);
+      shell.goTo(PageSlot.discussion);
       await tester.pumpAndSettle();
       expect(lastPageBottomInset, tester.getSize(find.byType(DiskBar)).height);
     });
@@ -350,7 +413,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(shell.index, PageSlot.minigames);
-      expect(find.text('page:Hum'), findsOneWidget);
+      expect(find.byKey(const ValueKey('picker')), findsOneWidget);
       expect(find.text('LEARNING AREA'), findsNothing);
     });
 
@@ -405,10 +468,7 @@ void main() {
     ) async {
       await pumpShell(tester, onboardingDone: false);
       await tester.tap(
-        find.byWidgetPredicate(
-          (w) =>
-              w is MiniDisk && w.icon == diskPages[PageSlot.practiceRoom].icon,
-        ),
+        _barIcon(diskPages[PageSlot.practiceRoom].icon),
         warnIfMissed: false,
       );
       await tester.pumpAndSettle();

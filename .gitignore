@@ -133,3 +133,9 @@ website/viewer/
 website/licenses.html
 web_engine/target/
 website/dist/
+
+# Private notes on how user accounts are stored
+user-accounts-storage.md
+
+# Local user-table backups (contain password hashes)
+backend/backups/

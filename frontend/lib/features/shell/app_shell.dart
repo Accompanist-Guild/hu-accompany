@@ -11,6 +11,8 @@ import 'package:hu_accomponist/features/settings/settings_page.dart';
 import 'package:hu_accomponist/features/shell/disk_bar.dart';
 import 'package:hu_accomponist/features/shell/disk_drawer.dart';
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
+import 'package:hu_accomponist/features/shell/menu_disk.dart';
+import 'package:hu_accomponist/features/shell/minigame_hub.dart';
 import 'package:hu_accomponist/features/shell/section_tabs.dart';
 import 'package:hu_accomponist/features/shell/shell_controller.dart';
 import 'package:hu_accomponist/features/shell/tutorial_overlay.dart';
@@ -188,7 +190,20 @@ class _AppShellState extends State<AppShell>
 
   Widget _page(int slot) {
     final tabs = sectionTabs[slot];
-    if (tabs == null) return _leaf(slot, 0);
+    // Minigames has no tab row: pick a game, exit it to pick another.
+    if (slot == PageSlot.minigames && tabs != null) {
+      return MinigameHub(
+        games: tabs,
+        gameBuilder: (game) => _leaf(slot, game),
+        hideChrome: _shell.immersive,
+      );
+    }
+    if (tabs == null) {
+      // Home has the menu disk in its header; other pages without tabs get
+      // a top line for it.
+      if (slot == PageSlot.home) return _leaf(slot, 0);
+      return MenuDiskStrip(child: _leaf(slot, 0));
+    }
     return SectionTabs(
       tabs: tabs,
       selected: _shell.tabOf(slot),
@@ -210,8 +225,8 @@ class _AppShellState extends State<AppShell>
       selected: _shell.practiceScore,
     ),
     (PageSlot.discussion, _) => const DiscussionPage(),
-    (PageSlot.learning, LearningTab.quiz) => const Quiz_Home_Page(),
     (PageSlot.learning, _) => GuidesPage(auth: widget.auth),
+    (PageSlot.minigames, MinigameTab.quiz) => const Quiz_Home_Page(),
     (PageSlot.minigames, _) => const HumPage(),
     _ => SettingsPage(auth: widget.auth),
   };
@@ -261,15 +276,19 @@ class _AppShellState extends State<AppShell>
           children: [
             MediaQuery(
               data: pageMedia,
-              child: InShellPage(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    for (var slot = 0; slot < PageSlot.count; slot++)
-                      if ((slot == PageSlot.practiceRoom && _practiceBuilt) ||
-                          slot == index)
-                        _hosted(slot, active: slot == index),
-                  ],
+              child: MenuDiskScope(
+                page: pageFor(_shell.index),
+                onOpen: _openDrawer,
+                child: InShellPage(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      for (var slot = 0; slot < PageSlot.count; slot++)
+                        if ((slot == PageSlot.practiceRoom && _practiceBuilt) ||
+                            slot == index)
+                          _hosted(slot, active: slot == index),
+                    ],
+                  ),
                 ),
               ),
             ),

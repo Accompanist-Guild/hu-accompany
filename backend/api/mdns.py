@@ -6,14 +6,27 @@ discovers this service by name (see frontend/lib/ServerDiscovery.dart).
 """
 
 import atexit
+import logging
 import socket
+import threading
 
 from zeroconf import ServiceInfo, Zeroconf
 
 SERVICE_TYPE = "_huaccompany._tcp.local."
 SERVICE_NAME = f"hu-accompany-backend.{SERVICE_TYPE}"
 
+# How often to check whether the Mac's address has changed (new Wi-Fi, a
+# new DHCP lease, waking from sleep). The announcement is tied to one
+# address, so a stale one leaves the app unable to find the server.
+WATCH_SECONDS = 10
+
+log = logging.getLogger(__name__)
+
 _zeroconf: Zeroconf | None = None
+_ip: str | None = None
+_port = 8000
+_lock = threading.Lock()
+_stop = threading.Event()
 
 
 def _local_ip() -> str:
@@ -42,11 +55,41 @@ def server_name(hostname: str) -> str:
 
 
 def start(port: int = 8000) -> None:
-    global _zeroconf
-    if _zeroconf is not None:
-        return
+    """Advertises the server, and keeps advertising it on the current address as the network changes."""
+    global _port
+    with _lock:
+        if _zeroconf is not None:
+            return
+        _port = port
+        _register(_local_ip())
+    _stop.clear()
+    threading.Thread(target=_watch, name="mdns-watch", daemon=True).start()
+    atexit.register(stop)
 
+
+def _watch() -> None:
+    while not _stop.wait(WATCH_SECONDS):
+        check_address()
+
+
+def check_address() -> None:
+    """Re-advertises on the current address if it has changed, or if the last attempt failed."""
     ip = _local_ip()
+    with _lock:
+        if _stop.is_set() or (ip == _ip and _zeroconf is not None):
+            return
+        log.warning("mDNS: address changed %s -> %s, re-advertising", _ip, ip)
+        _close()
+        try:
+            _register(ip)
+        except Exception:  # A network mid-change; try again next round.
+            log.exception("mDNS: could not advertise on %s", ip)
+            _close()
+
+
+def _register(ip: str) -> None:
+    global _zeroconf, _ip
+    port = _port
     info = ServiceInfo(
         SERVICE_TYPE,
         SERVICE_NAME,
@@ -60,16 +103,27 @@ def start(port: int = 8000) -> None:
     # (zeroconf's default) also binds loopback, which on this dev machine
     # collides with other local mDNS responders (e.g. Lima, Chrome) that
     # already hold port 5353 there.
+    _ip = ip
     _zeroconf = Zeroconf(interfaces=[ip])
     # allow_name_change: if another server (or an announcement that hasn't expired yet) already holds this name,
     # zeroconf picks "name (2)" instead of raising NonUniqueNameException and taking Django down with it. The app
     # finds the server by its service type, so the name itself doesn't matter.
     _zeroconf.register_service(info, allow_name_change=True)
-    atexit.register(stop)
+    log.warning("mDNS: advertising %s on %s:%s", SERVICE_TYPE, ip, port)
+
+
+def _close() -> None:
+    global _zeroconf, _ip
+    if _zeroconf is not None:
+        try:
+            _zeroconf.close()
+        except Exception:
+            log.exception("mDNS: error while closing")
+        _zeroconf = None
+    _ip = None
 
 
 def stop() -> None:
-    global _zeroconf
-    if _zeroconf is not None:
-        _zeroconf.close()
-        _zeroconf = None
+    _stop.set()
+    with _lock:
+        _close()

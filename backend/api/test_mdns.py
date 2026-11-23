@@ -34,7 +34,29 @@ class StartTests(SimpleTestCase):
 
         self.mdns = mdns
         mdns._zeroconf = None
+        mdns._ip = None
         self.addCleanup(setattr, mdns, "_zeroconf", None)
+        self.addCleanup(setattr, mdns, "_ip", None)
+        # start() launches the address watcher; don't let it run during tests.
+        patcher = mock.patch.object(mdns.threading, "Thread")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(mdns._stop.clear)
+
+    def test_a_new_address_is_advertised_again(self):
+        # Joining another network gives the Mac a new address; the old announcement points nowhere.
+        with mock.patch.object(self.mdns, "Zeroconf") as zeroconf, mock.patch.object(self.mdns.atexit, "register"):
+            with mock.patch.object(self.mdns, "_local_ip", return_value="192.0.2.7"):
+                self.mdns.start(8000)
+            with mock.patch.object(self.mdns, "_local_ip", return_value="192.0.2.7"):
+                self.mdns.check_address()  # unchanged: nothing to do
+            self.assertEqual(zeroconf.call_count, 1)
+            with mock.patch.object(self.mdns, "_local_ip", return_value="198.51.100.4"):
+                self.mdns.check_address()
+
+        self.assertEqual(zeroconf.call_args_list[-1].kwargs, {"interfaces": ["198.51.100.4"]})
+        zeroconf.return_value.close.assert_called_once()
+        self.assertEqual(self.mdns._ip, "198.51.100.4")
 
     def test_a_taken_service_name_is_renamed_instead_of_raising(self):
         with mock.patch.object(self.mdns, "Zeroconf") as zeroconf, mock.patch.object(self.mdns, "_local_ip", return_value="192.0.2.7"), mock.patch.object(self.mdns.atexit, "register"):

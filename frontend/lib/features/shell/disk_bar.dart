@@ -4,15 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
-import 'package:hu_accomponist/features/shell/mini_disk.dart';
+import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
 import 'package:hu_accomponist/shared/theme/Design_Tokens.dart';
 
-/// The bottom navigation: a spinning record for every page, side by side
-/// along the bottom of the screen, over the page.
+/// The bottom navigation: a plain icon for every page, side by side along
+/// the bottom of the screen, over the page.
 ///
-/// The disk for the page being shown is larger, with a gold ring. Tapping a
-/// disk goes to its page, and holding the row asks the shell to open the
-/// disk drawer ([onHold]).
+/// The icon for the page being shown is larger and gold. Tapping an icon
+/// goes to its page, and holding the row asks the shell to open the disk
+/// drawer ([onHold]). The drawer also opens from the menu disk at the top
+/// left ([MenuDisk]).
 class DiskBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelected;
@@ -55,7 +56,7 @@ class DiskBar extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          'Pages. Tap a disk to change page, or press and hold to see them '
+          'Pages. Tap an icon to change page, or press and hold to see them '
           'all.',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -123,16 +124,13 @@ class DiskBar extends StatelessWidget {
           message: page.tooltip,
           triggerMode: TooltipTriggerMode.manual,
           waitDuration: navTooltipWait,
-          // The disk grows into place when its page is picked.
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: size),
-            duration: Motion.slow,
-            curve: Motion.enter,
-            builder: (context, animated, _) => MiniDisk(
-              size: animated,
-              diskColor: page.diskColor,
-              icon: page.icon,
-              active: active,
+          // A plain, still symbol; gold for the page being shown.
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(
+              page.icon,
+              size: size * 0.6,
+              color: active ? PracticePalette.gold : PracticePalette.mutedBrown,
             ),
           ),
         ),

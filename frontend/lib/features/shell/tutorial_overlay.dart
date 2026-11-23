@@ -238,11 +238,12 @@ class _Card extends StatelessWidget {
   ];
 
   static const _bodies = [
-    'The disks at the bottom are your pages: tap one to go there. The one '
-        'with the gold ring is where you are now. This quick tour takes under '
-        'a minute, and you can replay it from your account: tap your icon at the top of Home.',
-    'Keep a finger on the disks for a moment. Every page pops out, and the '
-        'rest of the screen fades back.',
+    'The icons at the bottom are your pages: tap one to go there. The gold '
+        'one is where you are now, and the disk at the top left opens every '
+        'page. This quick tour takes under a minute, and you can replay it '
+        'from your account: tap your icon at the top of Home.',
+    'Keep a finger on the icons for a moment, or tap the disk at the top '
+        'left. Every page pops out, and the rest of the screen fades back.',
     'Pick any page to go straight there, or tap outside the disks to close '
         'the drawer.',
     'Each disk is a page.',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
+import 'package:hu_accomponist/features/shell/menu_disk.dart';
 import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
 import 'package:hu_accomponist/shared/theme/Design_Tokens.dart';
 
@@ -115,26 +116,75 @@ class _TabRow extends StatelessWidget {
             horizontal: Space.md,
             vertical: Space.xs,
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var i = 0; i < tabs.length; i++) ...[
-                  if (i > 0) const SizedBox(width: Space.xs),
-                  _TabPill(
-                    page: tabs[i],
-                    active: i == selected,
-                    onTap: () {
-                      if (i == selected) return;
-                      HapticFeedback.selectionClick();
-                      onSelected(i);
-                    },
+          child: Row(
+            children: [
+              // The menu disk, on the same line as the tabs.
+              const MenuDisk(),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < tabs.length; i++) ...[
+                        if (i > 0) const SizedBox(width: Space.xs),
+                        _TabPill(
+                          page: tabs[i],
+                          active: i == selected,
+                          onTap: () {
+                            if (i == selected) return;
+                            HapticFeedback.selectionClick();
+                            onSelected(i);
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A top line holding only the menu disk, for a page with no tabs and no
+/// header of its own to put it in.
+class MenuDiskStrip extends StatelessWidget {
+  final Widget child;
+
+  const MenuDiskStrip({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: PracticePalette.ivory,
+      child: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.md,
+                Space.xs,
+                Space.md,
+                0,
+              ),
+              child: const Align(
+                alignment: Alignment.centerLeft,
+                child: MenuDisk(),
+              ),
+            ),
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: child,
+            ),
+          ),
+        ],
       ),
     );
   }

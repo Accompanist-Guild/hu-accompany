@@ -35,10 +35,10 @@ abstract final class PageSlot {
   static const int practiceRoom = 1;
   static const int discussion = 2;
 
-  /// Guides and Quiz, as tabs ([LearningTab]).
+  /// Guides, as a tab ([LearningTab]).
   static const int learning = 3;
 
-  /// The extras, as tabs ([MinigameTab]).
+  /// The extras: a list of games, one open at a time ([MinigameTab]).
   static const int minigames = 4;
 
   /// Account, support and legal (the Settings page). Not a disk.
@@ -58,12 +58,13 @@ abstract final class PracticeTab {
 /// verified contributors can write them.
 abstract final class LearningTab {
   static const int guides = 0;
-  static const int quiz = 1;
 }
 
-/// Tabs of Minigames.
+/// The games in Minigames, in [sectionTabs] order. They are not tabs: the
+/// page lists them and opens one at a time ([MinigameHub]).
 abstract final class MinigameTab {
   static const int hum = 0;
+  static const int quiz = 1;
 }
 
 const List<DiskPage> diskPages = [
@@ -87,13 +88,13 @@ const List<DiskPage> diskPages = [
   ),
   DiskPage(
     title: 'Learning Area',
-    caption: 'How-to-play guides and quizzes',
+    caption: 'How-to-play guides',
     icon: Icons.menu_book_rounded,
     diskColor: TurntablePalette.diskGuides,
   ),
   DiskPage(
     title: 'Minigames',
-    caption: 'Extras to play with, like humming a song',
+    caption: 'Extras to play with: hum a song, or take a quiz',
     icon: Icons.videogame_asset_rounded,
     diskColor: TurntablePalette.diskHum,
   ),
@@ -140,19 +141,19 @@ const Map<int, List<DiskPage>> sectionTabs = {
       icon: Icons.menu_book_rounded,
       diskColor: TurntablePalette.diskGuides,
     ),
+  ],
+  PageSlot.minigames: [
+    DiskPage(
+      title: 'ECKO',
+      caption: 'Hum a tune and get a song',
+      icon: Icons.mic_rounded,
+      diskColor: TurntablePalette.diskHum,
+    ),
     DiskPage(
       title: 'Quiz',
       caption: 'Test your theory and history',
       icon: Icons.quiz_rounded,
       diskColor: TurntablePalette.diskQuiz,
-    ),
-  ],
-  PageSlot.minigames: [
-    DiskPage(
-      title: 'Hum',
-      caption: 'Hum a tune and get a song',
-      icon: Icons.mic_rounded,
-      diskColor: TurntablePalette.diskHum,
     ),
   ],
 };

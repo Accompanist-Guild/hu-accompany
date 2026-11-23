@@ -145,12 +145,13 @@ pushed routes. A hosted page hides its own back and close buttons
 (`InShellPage`), and a page that hands back a score (Search, the Shelf, Home's
 Continue) goes through `ShellScope`'s `openScore` instead of popping.
 
-The bottom bar (`DiskBar`) is three spinning records: the current page's in
-the middle with a gold ring, its neighbours either side. Drag along it to
-browse (it wraps, and a fling can pass several), tap a side disk to jump, hold
-for the disk drawer (`DiskDrawer`: haptic, dimmed and blurred screen, the
-disks scatter over the lower screen). `MiniDisk` draws the vinyl; the label
-turns at 33⅓ rpm while the lighting stays put.
+The bottom bar (`DiskBar`) is a row of plain, still icons, one per page, the
+current one gold. Tap one to go there, or hold the row for the disk drawer
+(`DiskDrawer`: haptic, dimmed and blurred screen, the disks scatter over the
+lower screen). The drawer also opens from the menu disk (`MenuDisk`) at the
+top left, on the same line as the section tabs or Home's greeting; pages
+with neither get a thin top line for it (`MenuDiskStrip`). `MiniDisk` draws
+the vinyl, which no longer turns.
 
 The first-run tutorial (`TutorialOverlay`) cuts a hole over the disks so the
 gestures are tried on the real thing. The swipe step shows an animated

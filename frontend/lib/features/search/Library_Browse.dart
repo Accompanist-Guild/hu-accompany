@@ -191,18 +191,18 @@ class LibraryFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    // Wraps onto a second line on a narrow screen instead of overflowing.
+    return Wrap(
+      spacing: Space.xs,
+      runSpacing: Space.xs,
       children: kLibraryFilters.entries.map((entry) {
         final value = selected[entry.key];
-        return Padding(
-          padding: const EdgeInsets.only(right: Space.xs),
-          child: _FilterChip(
-            label: value ?? entry.key,
-            active: value != null,
-            options: entry.value,
-            onSelected: (v) => onChanged(entry.key, v),
-            onCleared: () => onChanged(entry.key, null),
-          ),
+        return _FilterChip(
+          label: value ?? entry.key,
+          active: value != null,
+          options: entry.value,
+          onSelected: (v) => onChanged(entry.key, v),
+          onCleared: () => onChanged(entry.key, null),
         );
       }).toList(),
     );

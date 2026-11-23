@@ -187,7 +187,7 @@ class _TopBar extends StatelessWidget {
               tooltip: 'Back',
             ),
           const Text(
-            'HUM',
+            'ECKO',
             style: TextStyle(
               color: PracticePalette.brown,
               fontSize: 12,

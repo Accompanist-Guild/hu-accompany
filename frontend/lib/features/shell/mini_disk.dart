@@ -6,8 +6,9 @@ import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
 
 /// A record standing for a page, drawn to look like vinyl: fine grooves with
 /// a few wider track gaps, a dead-wax band, a soft light (vinyl is matte, not chrome) that stays put while the
-/// disk turns under it, a paper label with the page's icon, a spindle hole
-/// and a shadow.
+/// disk turns under it, a paper label with the page's icon, large enough
+/// to read at a glance, and a shadow. Colours follow the app theme: warm
+/// brown vinyl, an ivory label (gold on the page being shown).
 ///
 /// It turns at 33⅓ rpm, the speed of an LP. The grooves are concentric, so
 /// turning them would show nothing; what turns is the label and a few faint
@@ -20,7 +21,8 @@ class MiniDisk extends StatefulWidget {
   /// The disk for the page being shown wears a gold ring.
   final bool active;
 
-  /// Off for disks that are only illustrations (the tutorial's list).
+  /// Whether the label turns. Off by default: the navigation disks stay
+  /// still.
   final bool spin;
 
   const MiniDisk({
@@ -29,7 +31,7 @@ class MiniDisk extends StatefulWidget {
     required this.diskColor,
     required this.icon,
     this.active = false,
-    this.spin = true,
+    this.spin = false,
   });
 
   @override
@@ -52,7 +54,8 @@ class _MiniDiskState extends State<MiniDisk>
     _controller = AnimationController(
       vsync: this,
       duration: _turn,
-      value: phase,
+      // A still disk sits upright, its icon level.
+      value: widget.spin ? phase : 0,
     );
   }
 
@@ -86,7 +89,7 @@ class _MiniDiskState extends State<MiniDisk>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    final labelRadius = size * 0.2;
+    final labelRadius = size / 2 * _labelFraction;
     return SizedBox(
       width: size,
       height: size,
@@ -111,15 +114,13 @@ class _MiniDiskState extends State<MiniDisk>
               child: CustomPaint(
                 size: Size.square(size),
                 painter: _TurningPainter(active: widget.active),
-                foregroundPainter: _SpindlePainter(),
+                // The icon fills most of the label, so it reads at a glance.
+                // No spindle hole: it would sit on top of it.
                 child: Center(
-                  child: Transform.translate(
-                    offset: Offset(0, -labelRadius * 0.28),
-                    child: Icon(
-                      widget.icon,
-                      size: labelRadius * 0.95,
-                      color: const Color(0xFF3B2F22),
-                    ),
+                  child: Icon(
+                    widget.icon,
+                    size: labelRadius * 1.3,
+                    color: PracticePalette.brown,
                   ),
                 ),
               ),
@@ -135,8 +136,13 @@ class _MiniDiskState extends State<MiniDisk>
 /// same every frame and on every build, which a shared `Random` would not.
 double _noise(int i) => ((sin(i * 12.9898) * 43758.5453) % 1).abs();
 
-/// Fraction of the radius the label covers.
-const double _labelFraction = 0.4;
+/// Fraction of the radius the label covers. Large, so the icon on it is.
+const double _labelFraction = 0.56;
+
+/// The page's disk colour, warmed toward the theme's brown so the disks
+/// belong with the ivory and gold pages.
+Color _warm(Color diskColor) =>
+    Color.lerp(diskColor, PracticePalette.brown, 0.55)!;
 
 class _VinylPainter extends CustomPainter {
   final Color diskColor;
@@ -170,9 +176,9 @@ class _VinylPainter extends CustomPainter {
           center: const Alignment(-0.35, -0.45),
           radius: 1.1,
           colors: [
-            Color.lerp(diskColor, Colors.white, 0.04)!,
-            diskColor,
-            Color.lerp(diskColor, Colors.black, 0.5)!,
+            Color.lerp(_warm(diskColor), Colors.white, 0.06)!,
+            _warm(diskColor),
+            Color.lerp(_warm(diskColor), Colors.black, 0.45)!,
           ],
           stops: const [0.0, 0.55, 1.0],
         ).createShader(Rect.fromCircle(center: c, radius: r)),
@@ -259,7 +265,7 @@ class _VinylPainter extends CustomPainter {
         r + 1.5,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
+          ..strokeWidth = max(2, r / 14)
           ..color = PracticePalette.gold,
       );
     }
@@ -299,20 +305,18 @@ class _TurningPainter extends CustomPainter {
 
     // The paper label: warm cream, darker toward the edge, gold on the disk
     // being shown.
-    final paper = active
-        ? PracticePalette.lightGold
-        : TurntablePalette.parchment;
+    final paper = active ? PracticePalette.lightGold : PracticePalette.ivory;
     canvas.drawCircle(
       c,
       labelR,
       Paint()
         ..shader = RadialGradient(
-          colors: [paper, Color.lerp(paper, const Color(0xFF8A7752), 0.35)!],
+          colors: [paper, Color.lerp(paper, PracticePalette.gold, 0.25)!],
         ).createShader(Rect.fromCircle(center: c, radius: labelR)),
     );
 
-    // Printing on it: a ring, and dashes standing in for the small text.
-    final ink = const Color(0xFF3B2F22);
+    // Printing on it: a thin ring round the edge.
+    const ink = PracticePalette.brown;
     canvas.drawCircle(
       c,
       labelR * 0.86,
@@ -321,46 +325,8 @@ class _TurningPainter extends CustomPainter {
         ..strokeWidth = max(0.4, r / 110)
         ..color = ink.withValues(alpha: 0.4),
     );
-    if (r >= 28) {
-      for (var i = 0; i < 10; i++) {
-        final start = i * 2 * pi / 10 + 0.15;
-        canvas.drawArc(
-          Rect.fromCircle(center: c, radius: labelR * 0.72),
-          start,
-          0.2,
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = max(0.6, r / 60)
-            ..strokeCap = StrokeCap.round
-            ..color = ink.withValues(alpha: 0.28),
-        );
-      }
-    }
   }
 
   @override
   bool shouldRepaint(_TurningPainter old) => old.active != active;
-}
-
-/// The spindle hole, over the label and its icon.
-class _SpindlePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final hole = max(0.8, r * 0.045);
-    canvas.drawCircle(c, hole, Paint()..color = TurntablePalette.background);
-    canvas.drawCircle(
-      c,
-      hole,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = max(0.4, r / 120)
-        ..color = Colors.black.withValues(alpha: 0.5),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SpindlePainter old) => false;
 }

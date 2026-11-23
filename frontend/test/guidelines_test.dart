@@ -12,7 +12,7 @@ import 'package:hu_accomponist/features/practice/score_practice_widgets.dart';
 import 'package:hu_accomponist/features/practice/session_summary_panel.dart';
 import 'package:hu_accomponist/features/shell/app_shell.dart';
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
-import 'package:hu_accomponist/features/shell/mini_disk.dart';
+import 'package:hu_accomponist/features/shell/disk_bar.dart';
 import 'package:hu_accomponist/features/shell/shell_controller.dart';
 import 'package:hu_accomponist/integrations/auth/auth_controller.dart';
 import 'package:hu_accomponist/integrations/auth/auth_user.dart';
@@ -327,7 +327,12 @@ void main() {
     }
 
     bool hasGuidesDisk(WidgetTester tester) => tester
-        .widgetList<MiniDisk>(find.byType(MiniDisk))
+        .widgetList<Icon>(
+          find.descendant(
+            of: find.byType(DiskBar),
+            matching: find.byType(Icon),
+          ),
+        )
         .any((d) => d.icon == diskPages[PageSlot.learning].icon);
 
     testWidgets('is offered to ada, in the Learning Area', (tester) async {
@@ -366,6 +371,53 @@ void main() {
       await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
       expect(repo.calls.last, 'list all tok');
+    });
+
+    for (final size in const [
+      Size(320, 568),
+      Size(844, 390),
+      Size(1280, 800),
+    ]) {
+      testWidgets('the list fits at $size, long titles and all', (
+        tester,
+      ) async {
+        final repo = FakeGuidelineRepository()
+          ..stored = [
+            baroque,
+            const Guideline(
+              id: 3,
+              title:
+                  'Romantic rubato: let the melody breathe while the left '
+                  'hand keeps the pulse underneath it',
+              body: 'Push and pull.',
+              tags: ['romantic', 'chopin', 'nocturne', 'rubato', 'piano'],
+              status: 'draft',
+              ownerName: 'Grace Hopper',
+              editable: true,
+            ),
+          ];
+        await pumpPage(
+          tester,
+          GuidesPage(auth: await signedIn(grace), repository: repo),
+        );
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('How to play'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Draft'), 200);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Draft'), findsOneWidget);
+      });
+    }
+
+    testWidgets('an empty list says so', (tester) async {
+      final repo = FakeGuidelineRepository()..stored = [];
+      await pumpPage(
+        tester,
+        GuidesPage(auth: await signedIn(ada), repository: repo),
+      );
+      expect(find.text('No guidelines yet.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a player reads published guidelines, without editing', (

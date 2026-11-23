@@ -100,56 +100,78 @@ class _Music_Library_PageState extends State<Music_Library_Page> {
               child: Column(
                 children: [
                   _topBar(context),
+                  // The front matter scrolls with the page, so a short
+                  // window (landscape, a small Mac window) scrolls instead
+                  // of overflowing. The results fill what is left of the
+                  // screen, but never less than [_minResultsHeight].
                   Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: 8),
-                              _header(),
-                              // The strip and the category row are front
-                              // matter — they fold away once a search is in
-                              // flight so results get the full height.
-                              _collapsible(
-                                visible: _library.isBrowsing,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 22),
-                                  child: _pickStrip(),
-                                ),
-                              ),
-                              const SizedBox(height: Space.lg),
-                              LibrarySearchField(
-                                controller: _search,
-                                hasSearched: _library.hasSearched,
-                                onSubmitted: () =>
-                                    _library.search(_composedQuery),
-                                onClear: _resetToBrowse,
-                              ),
-                              const SizedBox(height: Space.sm),
-                              LibraryFilterChips(
-                                selected: _filters,
-                                onChanged: _onFilterChanged,
-                              ),
-                              _collapsible(
-                                visible: _library.isBrowsing,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 14),
-                                  child: QuickCategoryRow(
-                                    selected: _category,
-                                    onSelected: _onCategorySelected,
+                    child: CustomScrollView(
+                      physics: AppScroll.physics,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _column(
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: 8),
+                                _header(),
+                                // The strip and the category row are front
+                                // matter — they fold away once a search is in
+                                // flight so results get the full height.
+                                _collapsible(
+                                  visible: _library.isBrowsing,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 22),
+                                    child: _pickStrip(),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              Expanded(child: _resultsArea()),
-                            ],
+                                const SizedBox(height: Space.lg),
+                                LibrarySearchField(
+                                  controller: _search,
+                                  hasSearched: _library.hasSearched,
+                                  onSubmitted: () =>
+                                      _library.search(_composedQuery),
+                                  onClear: _resetToBrowse,
+                                ),
+                                const SizedBox(height: Space.sm),
+                                LibraryFilterChips(
+                                  selected: _filters,
+                                  onChanged: _onFilterChanged,
+                                ),
+                                _collapsible(
+                                  visible: _library.isBrowsing,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 14),
+                                    child: QuickCategoryRow(
+                                      selected: _category,
+                                      onSelected: _onCategorySelected,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                        SliverLayoutBuilder(
+                          builder: (context, constraints) {
+                            // Measured from the top of the scroll, not the
+                            // current offset, so it doesn't change while
+                            // scrolling.
+                            final left =
+                                constraints.viewportMainAxisExtent -
+                                constraints.precedingScrollExtent;
+                            return SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: left > _minResultsHeight
+                                    ? left
+                                    : _minResultsHeight,
+                                child: _column(_resultsArea()),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -160,6 +182,20 @@ class _Music_Library_PageState extends State<Music_Library_Page> {
       ),
     );
   }
+
+  /// The results never get less height than this, however short the window.
+  static const double _minResultsHeight = 300;
+
+  /// The page's centred, 640-wide reading column.
+  Widget _column(Widget child) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 640),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: child,
+      ),
+    ),
+  );
 
   // ── Top bar: small label left, close button right ───────────────────────
   Widget _topBar(BuildContext context) {

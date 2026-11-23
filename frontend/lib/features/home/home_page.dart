@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:hu_accomponist/features/practice/Open_Practice.dart';
 import 'package:hu_accomponist/features/shell/disk_pages.dart';
+import 'package:hu_accomponist/features/shell/menu_disk.dart';
 import 'package:hu_accomponist/features/shell/shell_controller.dart';
 import 'package:hu_accomponist/features/shelf/Shelf_Manager.dart';
 import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
@@ -133,6 +134,8 @@ class _HomePageState extends State<HomePage> {
   Widget _header() {
     return Row(
       children: [
+        // The menu disk, on the same line as the greeting.
+        const MenuDisk(),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
