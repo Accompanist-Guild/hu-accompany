@@ -3,6 +3,7 @@ mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. This line may not be
 pub mod audio;
 pub mod dsp;
 pub mod joint;
+pub mod locate;
 pub mod models;
 pub mod run_onnx;
 pub mod stray;

@@ -1,8 +1,9 @@
 use crate::dsp::{Analyzer, Detection, FFT_SIZE, HOP_SIZE};
 use crate::models::Notes;
-use crate::run_onnx::{neural_evidence, NetFrame, StreamingPitchNet, FRAME_MS};
+use crate::run_onnx::{neural_evidence, NetFrame, Strikes, StreamingPitchNet, FRAME_MS, NOTE_STRIKE_ON, NOTE_STRIKE_REARM};
 use crate::stray::{StrayKey, StrayKeys};
-use crate::tracker::{Frame, NoteTracker, Thresholds};
+use crate::locate::Locator;
+use crate::tracker::{Frame, NoteTracker, Thresholds, STRIKE_AGE_MS};
 use crate::volume::LevelLog;
 use crate::templates::NoteTemplates;
 use crate::{lock, ACTIVE_PIECE, ANCHOR_CLOCK, NOTES_SINK, NOTE_TEMPLATES, PIECE_GENERATION, USE_NEURAL, USER_DATA};
@@ -325,7 +326,7 @@ pub fn start_processing_loop_with(rx: Receiver<Vec<f32>>, sample_rate: u32, recy
 fn dsp_processing_loop(mut intake: Intake, sample_rate: u32) {
     let ms_per_sample = 1000.0 / sample_rate as f32;
     let mut analyzer = Analyzer::new(sample_rate);
-    let mut follower = Follower::new(Thresholds::DSP);
+    let mut follower = Follower::new(Thresholds::DSP, false);
     let mut audio_vault: Vec<f32> = Vec::new();
     let mut levels = LevelLog::new(sample_rate);
     let mut consumed_samples: u64 = 0; // first sample of the current frame
@@ -403,6 +404,14 @@ pub struct NeuralSession {
     history_start: usize,
     window: Vec<f32>,
     strays: StrayKeys,
+    /// Sure strikes, for where the player is (locate.rs); and softer ones, for
+    /// whether a note expected there was played.
+    strikes: Strikes,
+    note_strikes: Strikes,
+    /// Wrong keys heard, waiting STRAY_CONFIRM_MS to be checked again (see `step`),
+    /// and the attacks that turned out not to be wrong, whose releases are dropped.
+    unconfirmed: Vec<StrayKey>,
+    retracted: Vec<(i32, f32)>,
 }
 
 impl NeuralSession {
@@ -417,12 +426,16 @@ impl NeuralSession {
             ms_per_sample: 1000.0 / sample_rate as f32,
             sample_rate,
             analyzer: Analyzer::new(sample_rate),
-            follower: Follower::new(Thresholds::NEURAL),
+            follower: Follower::new(Thresholds::NEURAL, true),
             levels: LevelLog::new(sample_rate),
             history: Vec::new(),
             history_start: 0,
             window: vec![0.0f32; FFT_SIZE],
             strays: StrayKeys::new(),
+            strikes: Strikes::new(),
+            note_strikes: Strikes::with_levels(NOTE_STRIKE_ON, NOTE_STRIKE_REARM),
+            unconfirmed: Vec::new(),
+            retracted: Vec::new(),
         }
     }
 
@@ -457,14 +470,46 @@ impl NeuralSession {
     }
 
     fn step(&mut self, frames: Vec<NetFrame>) {
-        let Self { ms_per_sample, analyzer, follower, levels, history, history_start, window, strays, .. } = self;
+        let Self {
+            ms_per_sample, analyzer, follower, levels, history, history_start, window, strays, strikes, note_strikes, unconfirmed, retracted, ..
+        } = self;
         for nf in frames {
-            let Some(tracker) = follower.tracker() else { continue };
+            let struck = strikes.update(&nf);
+            note_strikes.update(&nf);
+            let Some((tracker, locator)) = follower.parts() else { continue };
             let frame = Frame { start_ms: nf.start_ms(), end_ms: nf.start_ms() + FRAME_MS as f32 };
+            let located = locator.is_some();
+            if let Some(fix) = locator.and_then(|l| l.update(frame.start_ms, &struck)) {
+                tracker.locate(fix);
+            }
             // Wrong keys, once the player has started (before that, anything goes).
             if tracker.has_clock() {
                 let allowed = tracker.pitches_near(tracker.score_ms(frame.centre_ms()), STRAY_MARGIN_MS);
-                let heard = strays.update(frame.start_ms, &nf.keys, &allowed);
+                let mut heard = Vec::new();
+                for key in strays.update(frame.start_ms, &nf.keys, &allowed) {
+                    match key.end_ms {
+                        // A locator moves the clock only once a chord's strikes are all in, so a
+                        // note played a little ahead of it can look wrong at first: ask again then.
+                        None if located => unconfirmed.push(key),
+                        None => heard.push(key),
+                        Some(_) => {
+                            if let Some(i) = retracted.iter().position(|&(m, s)| m == key.midi && s == key.start_ms) {
+                                retracted.swap_remove(i);
+                            } else if !unconfirmed.iter().any(|u| u.midi == key.midi && u.start_ms == key.start_ms) {
+                                heard.push(key);
+                            }
+                        }
+                    }
+                }
+                let due: Vec<StrayKey> = unconfirmed.extract_if(.., |k| frame.start_ms - k.start_ms >= STRAY_CONFIRM_MS).collect();
+                for key in due {
+                    let then = tracker.pitches_near(tracker.score_ms(key.start_ms), STRAY_MARGIN_MS);
+                    if then.iter().any(|&hz| crate::run_onnx::key_index(hz) == crate::run_onnx::key_index(key.pitch_hz())) {
+                        retracted.push((key.midi, key.start_ms));
+                    } else {
+                        heard.push(key);
+                    }
+                }
                 publish(heard.into_iter().map(|key| stray_note(key, tracker, levels)).collect());
             }
             let candidates = tracker.candidates(frame.centre_ms());
@@ -481,7 +526,7 @@ impl NeuralSession {
             let expected: Vec<f64> = candidates.iter().map(|&i| tracker.pitch_hz(i)).collect();
             let observations: Vec<(usize, Option<Detection>)> = candidates
                 .iter()
-                .map(|&i| (i, neural_evidence(&nf, analyzer, tracker.pitch_hz(i), &expected)))
+                .map(|&i| (i, neural_evidence(&nf, note_strikes, analyzer, tracker.pitch_hz(i), &expected)))
                 .collect();
             let finished = tracker.update(frame, &observations);
             publish(tracker.take_started());
@@ -494,6 +539,9 @@ impl NeuralSession {
 /// now (score time): a note played a little early or late is a timing
 /// matter, judged as one, not a wrong note.
 const STRAY_MARGIN_MS: f32 = 150.0;
+/// With a locator, a wrong key is reported this long after it was heard, once the
+/// locator has placed that moment (locate::EVENT_MS, and a frame to spare).
+const STRAY_CONFIRM_MS: f32 = 50.0;
 
 /// A wrong key as a record for Dart: `note_id` 0 (no score note), the key's
 /// pitch, score times. Sent once on its attack (no end) and once on its release.
@@ -520,44 +568,63 @@ fn stray_note(key: StrayKey, tracker: &NoteTracker, levels: &LevelLog) -> Notes 
 /// another piece (init_session) while recording drops the tracker, notes of
 /// the old piece included, and starts following the new one: a piece's clock
 /// (see NoteTracker::anchored) belongs to one piece.
+///
+/// With `locate` (the neural evidence, which hears strikes), a piece whose tempo
+/// is followed also gets a locate::Locator, which sets the tracker's clock, and
+/// its notes start only on strikes (Thresholds::strike_age_ms).
 struct Follower {
     thresholds: Thresholds,
+    locate: bool,
     tracker: Option<NoteTracker>,
+    locator: Option<Locator>,
     generation: u64,
 }
 
 impl Follower {
-    fn new(thresholds: Thresholds) -> Self {
-        Self { thresholds, tracker: None, generation: PIECE_GENERATION.load(Ordering::Acquire) }
+    fn new(thresholds: Thresholds, locate: bool) -> Self {
+        Self { thresholds, locate, tracker: None, locator: None, generation: PIECE_GENERATION.load(Ordering::Acquire) }
     }
 
     fn tracker(&mut self) -> Option<&mut NoteTracker> {
+        self.parts().map(|(tracker, _)| tracker)
+    }
+
+    fn parts(&mut self) -> Option<(&mut NoteTracker, Option<&mut Locator>)> {
         let current = PIECE_GENERATION.load(Ordering::Acquire);
         if current != self.generation {
             self.generation = current;
             self.tracker = None;
+            self.locator = None;
         }
         if self.tracker.is_none() {
-            self.tracker = tracker_for_active_piece(self.thresholds);
+            if let Some((tracker, locator)) = tracker_for_active_piece(self.thresholds, self.locate) {
+                self.tracker = Some(tracker);
+                self.locator = locator;
+            }
         }
-        self.tracker.as_mut()
+        Some((self.tracker.as_mut()?, self.locator.as_mut()))
     }
 }
 
-/// Builds a tracker once a piece is loaded and in a scoring phase.
-fn tracker_for_active_piece(thresholds: Thresholds) -> Option<NoteTracker> {
+/// Builds a tracker once a piece is loaded and in a scoring phase, and its
+/// locator when one is wanted (see Follower).
+fn tracker_for_active_piece(thresholds: Thresholds, locate: bool) -> Option<(NoteTracker, Option<Locator>)> {
     let guard = lock(&ACTIVE_PIECE);
     let piece = guard.as_ref()?;
     // Phases 0 and 1 are scored against the score; 2 and 3 aren't implemented yet.
     if !matches!(piece.curr_phase, 0 | 1) {
         return None;
     }
+    let anchor = ANCHOR_CLOCK.load(Ordering::Relaxed);
+    let locator = (locate && anchor && piece.follow_tempo).then(|| Locator::new(&piece.notes));
+    let thresholds = if locator.is_some() { Thresholds { strike_age_ms: STRIKE_AGE_MS, ..thresholds } } else { thresholds };
     let tracker = NoteTracker::with_thresholds(&piece.notes, thresholds);
-    Some(match (ANCHOR_CLOCK.load(Ordering::Relaxed), piece.follow_tempo) {
+    let tracker = match (anchor, piece.follow_tempo) {
         (true, true) => tracker.following(),
         (true, false) => tracker.anchored(),
         (false, _) => tracker,
-    })
+    };
+    Some((tracker, locator))
 }
 
 /// Calibrated note shapes, but only if they were learned on the instrument

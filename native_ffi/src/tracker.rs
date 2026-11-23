@@ -5,6 +5,7 @@
 //! (let-ring) notes never interfere with each other.
 
 use crate::dsp::{cents, Detection};
+use crate::locate::Fix;
 use crate::models::{NoteState, Notes};
 use std::collections::HashMap;
 
@@ -86,6 +87,11 @@ const RECOVER_ONSETS: usize = 3;
 /// be that crotchet, a semiquaver can't.
 const FOLLOW_MARGIN_SHARE: f32 = 0.3;
 const FOLLOW_MARGIN_MAX_MS: f32 = 180.0;
+/// What Thresholds::strike_age_ms is set to, to turn the strike rule on (see there).
+pub const STRIKE_AGE_MS: f32 = 250.0;
+/// A strike may come this long before its note's window opens (score time) and
+/// still start it: a note played a little ahead. Earlier is something else.
+const EARLY_STRIKE_MS: f32 = 60.0;
 /// Heard frames from a note's first on, among which its start is stamped
 /// (Thresholds::edge_relative): ~185 ms of neural frames, enough for the
 /// attack to reach its peak.
@@ -125,6 +131,17 @@ pub struct Thresholds {
     /// where they are, so it takes a clearer sound than usual: room noise in a
     /// long pause must not move the score on without them.
     pub recover_confidence: f32,
+    /// A note may only start on a strike of its key this recent, which no other
+    /// note has used (0 = off: the evidence can't tell strikes). "Is it sounding?"
+    /// can't place a note in dense or pedalled music: everything rings, and a
+    /// string still ringing answers yes for the next note of that pitch. So a
+    /// key press is one event, and it starts one note.
+    ///
+    /// 0 in NEURAL: audio.rs turns it on (STRIKE_AGE_MS) together with a
+    /// locate::Locator, for a piece whose tempo is followed. On its own clock the
+    /// rule lost more than it gained (held-out real piano: 60% to 47% found); with
+    /// the locator setting the clock, 82% (examples/bench.rs, README).
+    pub strike_age_ms: f32,
 }
 
 impl Thresholds {
@@ -142,6 +159,7 @@ impl Thresholds {
         edge_relative: 0.0,
         peak_decay: 1.0,
         recover_confidence: 0.0,
+        strike_age_ms: 0.0,
     };
     /// For run_onnx::neural_evidence. From the offline prototype: a note is
     /// there when its key reads >= 0.15 and >= 1.5x each non-expected
@@ -162,6 +180,7 @@ impl Thresholds {
         edge_relative: 0.75,
         peak_decay: 0.984,
         recover_confidence: 0.45,
+        strike_age_ms: 0.0,
     };
 }
 
@@ -266,6 +285,11 @@ pub struct NoteTracker {
     /// Stream-time span of the last record closed for each note id, for
     /// callers that look its audio up (the volume).
     spans: HashMap<u64, (f32, f32)>,
+    /// Per key: the latest strike used to start a note (see Thresholds::strike_age_ms).
+    spent: HashMap<i64, f32>,
+    /// Following, with the clock set by a locate::Locator (see `locate`): the
+    /// score time it may run to until the next fix.
+    located: Option<f32>,
 }
 
 impl NoteTracker {
@@ -308,6 +332,8 @@ impl NoteTracker {
             onsets: Vec::new(),
             started_out: Vec::new(),
             spans: HashMap::new(),
+            spent: HashMap::new(),
+            located: None,
         }
     }
 
@@ -325,6 +351,21 @@ impl NoteTracker {
     pub fn following(mut self) -> Self {
         self.follow = Some(Follow { rate: 1.0, anchor: (0.0, 0.0) });
         self.anchored()
+    }
+
+    /// Sets the clock to where a locate::Locator found the player (following
+    /// only). From the first fix on, the locator owns the clock: heard notes no
+    /// longer move it and it no longer waits for unheard ones, since the locator
+    /// both follows the tempo and finds the player again after a stumble.
+    pub fn locate(&mut self, fix: Fix) {
+        if self.follow.is_none() {
+            return;
+        }
+        if self.clock == Clock::AwaitingFirstNote {
+            self.clock = Clock::Anchored { offset_ms: fix.stream_ms - fix.score_ms, refine: None };
+        }
+        self.follow = Some(Follow { rate: fix.rate, anchor: (fix.stream_ms, fix.score_ms) });
+        self.located = Some(fix.limit_ms);
     }
 
     /// Starts the score's clock when the player's first note is heard instead
@@ -369,7 +410,7 @@ impl NoteTracker {
     /// Following: where the player's tempo puts stream time `stream_ms`, without waiting for them.
     fn projected_ms(&self, stream_ms: f32) -> f32 {
         match self.follow {
-            Some(f) => f.anchor.1 + (stream_ms - f.anchor.0) * f.rate,
+            Some(f) => (f.anchor.1 + (stream_ms - f.anchor.0) * f.rate).min(self.located.unwrap_or(f32::INFINITY)),
             None => stream_ms - self.offset_ms(),
         }
     }
@@ -377,6 +418,9 @@ impl NoteTracker {
     /// Following: the score time the clock waits at, the close of the window
     /// of the earliest note neither heard nor skipped.
     fn hold_ms(&self) -> f32 {
+        if self.located.is_some() {
+            return f32::INFINITY; // the locator moves it on (see `locate`)
+        }
         (0..self.notes.len())
             .filter(|&i| !self.heard[i] && self.start_of(i) > self.latest_heard_ms - CHORD_MS)
             .map(|i| self.window(i).1)
@@ -522,6 +566,17 @@ impl NoteTracker {
                 && (earlier_still_sounding
                     || (!earlier_ended
                         && evidence.is_some_and(|d| d.dominance >= th.sustain_dominance && d.confidence >= th.sustain_confidence)));
+            // A recent strike of this key that hasn't started a note already, and
+            // came once the note was listened for: a strike before its window
+            // opened was something else (an earlier note, a blip on a ringing key).
+            let key = (self.notes[i].pitch_hz.log2() * 12.0).round() as i64;
+            let gated = th.strike_age_ms > 0.0;
+            let opened = if awaiting { f32::NEG_INFINITY } else { self.window(i).0 };
+            let strike = evidence.and_then(|d| d.strike_ms).filter(|&s| {
+                frame.end_ms - s <= th.strike_age_ms
+                    && self.spent.get(&key).is_none_or(|&used| s > used)
+                    && self.score_ms(s) >= opened - EARLY_STRIKE_MS
+            });
             let track = self.tracks.entry(i).or_default();
             if first_sight {
                 track.needs_attack = inherits_sound;
@@ -551,7 +606,10 @@ impl NoteTracker {
                     _ => {}
                 }
             }
-            if track.state.is_none() && track.needs_attack {
+            if !playing && gated && strike.is_none() {
+                heard = None;
+            }
+            if !gated && track.state.is_none() && track.needs_attack {
                 let level = evidence.map_or(0.0, |d| d.attack_level);
                 track.min_level = track.min_level.min(level);
                 if level < ATTACK_RATIO * track.min_level {
@@ -574,8 +632,12 @@ impl NoteTracker {
                     track.absent_run = 0;
                     track.pitches.push(hz);
                     if track.state.is_none() && (track.recent & window).count_ones() >= th.on_frames {
-                        track.state = Some(NoteState::Playing { start_ms: track.first_present.end_ms });
-                        started.push((i, track.first_present.end_ms));
+                        let start_ms = strike.unwrap_or(track.first_present.end_ms);
+                        track.state = Some(NoteState::Playing { start_ms });
+                        started.push((i, start_ms));
+                        if let Some(s) = strike {
+                            self.spent.insert(key, s);
+                        }
                     }
                 }
                 None => {
@@ -652,6 +714,9 @@ impl NoteTracker {
     /// after the clock had stopped to wait for the player).
     fn follow_onset(&mut self, i: usize, heard_ms: f32) {
         let Some(f) = self.follow else { return };
+        if self.located.is_some() {
+            return;
+        }
         let start = self.start_of(i);
         if start <= f.anchor.1 + CHORD_MS {
             return;
@@ -775,7 +840,7 @@ mod tests {
 
     /// Evidence with no rival at all.
     fn certain(pitch_hz: f64) -> Detection {
-        Detection { pitch_hz, dominance: f32::INFINITY, attack_level: 1.0, share: 1.0, confidence: 1.0 }
+        Detection { pitch_hz, dominance: f32::INFINITY, attack_level: 1.0, share: 1.0, confidence: 1.0, strike_ms: None }
     }
 
     fn note(id: u64, hz: f64, start: f32, end: f32) -> Notes {
@@ -872,7 +937,7 @@ mod tests {
                 t if t < 400.0 => between,          // fading in a chord: keeps going
                 _ => 0.0,                           // gone
             };
-            let obs = [(0, Some(Detection { pitch_hz: 440.0, dominance, attack_level: 1.0, share: 1.0, confidence: 1.0 }))];
+            let obs = [(0, Some(Detection { pitch_hz: 440.0, dominance, attack_level: 1.0, share: 1.0, confidence: 1.0, strike_ms: None }))];
             out.extend(tr.update(Frame::at(t), &obs));
             t += HOP_MS;
         }
@@ -893,7 +958,7 @@ mod tests {
                 t if t < 400.0 => START_SHARE / 2.0, // quieter than its chord mates: keeps going
                 _ => 0.0,
             };
-            let obs = [(0, (share > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: 1.0, share, confidence: 1.0 }))];
+            let obs = [(0, (share > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: 1.0, share, confidence: 1.0, strike_ms: None }))];
             out.extend(tr.update(Frame::at(t), &obs));
             t += HOP_MS;
         }
@@ -904,7 +969,7 @@ mod tests {
     #[test]
     fn test_chord_notes_start_on_weaker_evidence_than_lone_notes() {
         let dominance = (START_DOMINANCE_CHORD + START_DOMINANCE_SINGLE) / 2.0;
-        let evidence = Some(Detection { pitch_hz: 440.0, dominance, attack_level: 1.0, share: 1.0, confidence: 1.0 });
+        let evidence = Some(Detection { pitch_hz: 440.0, dominance, attack_level: 1.0, share: 1.0, confidence: 1.0, strike_ms: None });
         let started = |notes: &[Notes]| {
             let mut tr = NoteTracker::new(notes);
             let obs: Vec<_> = (0..notes.len()).map(|i| (i, evidence)).collect();
@@ -980,7 +1045,7 @@ mod tests {
         let mut t = 0.0;
         while t < to_ms {
             let l = level(t);
-            let evidence = (l > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: l, share: 1.0, confidence: 1.0 });
+            let evidence = (l > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: l, share: 1.0, confidence: 1.0, strike_ms: None });
             let obs: Vec<_> = tracker.candidates(t).into_iter().map(|i| (i, evidence)).collect();
             out.extend(tracker.update(Frame::at(t), &obs));
             t += HOP_MS;
@@ -1079,20 +1144,95 @@ mod tests {
         assert!(out.is_empty());
     }
 
-    /// Frames like the neural pipeline's (11.6 ms) with a chosen confidence.
+    /// Frames like the neural pipeline's (11.6 ms) with a chosen confidence, the
+    /// key struck at 0 (as the network's onset output would say).
     fn run_confidence(th: Thresholds, to_ms: f32, confidence: impl Fn(f32) -> f32) -> Vec<Notes> {
         let mut tr = NoteTracker::with_thresholds(&[note(1, 440.0, 0.0, 1000.0)], th);
         let mut out = Vec::new();
         let mut t = 0.0;
         while t < to_ms {
             let c = confidence(t);
-            let evidence = (c > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: 1.0, share: 1.0, confidence: c });
+            let evidence = (c > 0.0).then_some(Detection { pitch_hz: 440.0, dominance: f32::INFINITY, attack_level: 1.0, share: 1.0, confidence: c, strike_ms: Some(0.0) });
             out.extend(tr.update(Frame::at(t), &[(0, evidence)]));
             t += 11.6;
         }
         out.extend(tr.finish(to_ms));
         out
     }
+
+    /// The neural thresholds with the strike rule on.
+    const STRUCK: Thresholds = Thresholds { strike_age_ms: STRIKE_AGE_MS, ..Thresholds::NEURAL };
+
+    /// Neural-style evidence: the key sounds clearly, last struck at `strike_ms`.
+    fn struck(pitch_hz: f64, strike_ms: Option<f32>) -> Option<Detection> {
+        Some(Detection { pitch_hz, dominance: f32::INFINITY, attack_level: 1.0, share: 1.0, confidence: 0.8, strike_ms })
+    }
+
+    /// Feeds 11.6 ms frames over [from, to) with whatever `evidence` gives for each candidate.
+    fn feed(tr: &mut NoteTracker, from: f32, to: f32, evidence: impl Fn(usize, f32) -> Option<Detection>) -> Vec<Notes> {
+        let mut out = Vec::new();
+        let mut t = from;
+        while t < to {
+            let obs: Vec<_> = tr.candidates(t).into_iter().map(|i| (i, evidence(i, t))).collect();
+            out.extend(tr.update(Frame::at(t), &obs));
+            out.extend(tr.take_started());
+            t += 11.6;
+        }
+        out
+    }
+
+    fn started_ids(out: &[Notes]) -> Vec<u64> {
+        let mut ids: Vec<u64> = out.iter().filter(|n| n.end_time_ms.is_none()).map(|n| n.note_id).collect();
+        ids.dedup();
+        ids
+    }
+
+    #[test]
+    fn test_once_located_the_clock_is_the_locators_and_does_not_wait() {
+        // Three notes 500 ms apart; the player is found at the second, played at
+        // stream 2000 ms and twice as slow as written.
+        let mut tr = NoteTracker::with_thresholds(&three_notes(), STRUCK).following();
+        tr.locate(Fix { stream_ms: 2000.0, score_ms: 500.0, rate: 0.5, limit_ms: 1100.0 });
+        assert!(tr.has_clock());
+        assert_eq!(tr.score_ms(2400.0), 700.0);
+        // It runs on to the limit, not further: nothing more has been heard.
+        assert_eq!(tr.score_ms(5000.0), 1100.0);
+        // The first note was never heard, yet the clock doesn't wait for it.
+        assert!(tr.candidates(3000.0).contains(&2), "{:?}", tr.candidates(3000.0));
+    }
+
+    #[test]
+    fn test_a_sounding_key_without_a_strike_does_not_start_a_note() {
+        // The key reads loud (a string still ringing, the pedal down) but was never struck.
+        let mut tr = NoteTracker::with_thresholds(&[note(1, 440.0, 0.0, 500.0)], STRUCK);
+        assert!(feed(&mut tr, 0.0, 400.0, |_, _| struck(440.0, None)).is_empty());
+        // A strike long gone doesn't count either.
+        let mut tr = NoteTracker::with_thresholds(&[note(1, 440.0, 0.0, 500.0)], STRUCK);
+        assert!(feed(&mut tr, 400.0, 800.0, |_, _| struck(440.0, Some(0.0))).is_empty());
+    }
+
+    #[test]
+    fn test_the_note_starts_where_its_key_was_struck() {
+        let mut tr = NoteTracker::with_thresholds(&[note(1, 440.0, 0.0, 500.0)], STRUCK);
+        let out = feed(&mut tr, 0.0, 300.0, |_, t| (t >= 40.0).then(|| struck(440.0, Some(40.0))).flatten());
+        let first = out.iter().find(|n| n.note_id == 1).expect("note started");
+        // The strike itself, not the first frame that heard the note (46.4 ms).
+        assert_eq!(first.start_time_ms, Some(40.0));
+    }
+
+    #[test]
+    fn test_one_strike_starts_one_note_however_long_it_rings() {
+        // Two A4s 300 ms apart; the player strikes once and lets it ring on.
+        let notes = [note(1, 440.0, 0.0, 300.0), note(2, 440.0, 300.0, 600.0)];
+        let mut tr = NoteTracker::with_thresholds(&notes, STRUCK);
+        let out = feed(&mut tr, 0.0, 900.0, |_, t| struck(440.0, Some(0.0)).filter(|_| t >= 0.0));
+        assert_eq!(started_ids(&out), vec![1], "{out:?}");
+        // Struck again for the second: both.
+        let mut tr = NoteTracker::with_thresholds(&notes, STRUCK);
+        let out = feed(&mut tr, 0.0, 900.0, |_, t| struck(440.0, Some(if t >= 300.0 { 300.0 } else { 0.0 })));
+        assert_eq!(started_ids(&out), vec![1, 2], "{out:?}");
+    }
+
 
     #[test]
     fn test_end_is_stamped_where_the_level_fell_not_where_it_vanished() {
