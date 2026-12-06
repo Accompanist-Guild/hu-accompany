@@ -20,7 +20,7 @@ from django.http import Http404, HttpResponse
 from django.views.decorators.http import require_safe
 
 APP_NAME = "Accompanist"
-EFFECTIVE_DATE = "October 27, 2026"
+EFFECTIVE_DATE = "December 6, 2026"
 
 TITLES = {"privacy": "Privacy Policy", "terms": "Terms of Service", "support": "Support"}
 

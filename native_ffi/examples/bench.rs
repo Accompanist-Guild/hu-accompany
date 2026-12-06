@@ -2,7 +2,7 @@
 //! PieceData JSON, e.g. fixtures/real/maestro_pedal/tune), through the real
 //! pipeline, in the three situations a practice run comes down to.
 //!
-//! cargo run --release --example bench -- <dir> [--only <clip name part>] [--perfect-clock]
+//! cargo run --release --example bench -- <dir> [--only <clip name part>] [--perfect-clock] [--scenarios exact,decoys]
 //!
 //! `--perfect-clock` scores what hearing alone can do: the score is told exactly
 //! when each note was played, and only `exact` runs. Whatever is still missed
@@ -169,6 +169,8 @@ fn main() {
     let dir = args.get(1).expect("usage: bench <dir> [--only <clip name part>]");
     let only = common::flag(&args, "--only");
     let perfect_clock = args.iter().any(|a| a == "--perfect-clock");
+    // Only some of the situations, e.g. `--scenarios exact,decoys`.
+    let wanted = |name: &str| common::flag(&args, "--scenarios").is_none_or(|list| list.split(',').any(|s| s == name));
     let mut clips: Vec<_> = std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("{dir}: {e}"))
         .map(|e| e.unwrap().path())
@@ -194,8 +196,8 @@ fn main() {
         }
 
         let results = [
-            score(&written, &common::run_pipeline_raw(&mono, rate, &written), &[]),
-            {
+            wanted("exact").then(|| score(&written, &common::run_pipeline_raw(&mono, rate, &written), &[])),
+            wanted("stumble").then(|| {
                 let skipped: Vec<u64> = played
                     .notes
                     .iter()
@@ -203,20 +205,24 @@ fn main() {
                     .map(|n| n.note_id)
                     .collect();
                 score(&written, &common::run_pipeline_raw(&cut(&mono, rate, STUMBLE_FROM_MS), rate, &written), &skipped)
-            },
-            {
+            }),
+            wanted("decoys").then(|| {
                 let mut piece = written.clone();
                 let moved = add_decoys(&mut piece);
                 score(&piece, &common::run_pipeline_raw(&mono, rate, &piece), &moved)
-            },
+            }),
         ];
         for (i, r) in results.iter().enumerate() {
-            println!("  {}", r.row(names[i]));
-            totals[i].add(*r);
+            if let Some(r) = r {
+                println!("  {}", r.row(names[i]));
+                totals[i].add(*r);
+            }
         }
     }
     println!("\nALL {} clips", clips.len());
     for (i, t) in totals.iter().enumerate() {
-        println!("  {}", t.row(names[i]));
+        if if perfect_clock { i == 0 } else { wanted(names[i]) } {
+            println!("  {}", t.row(if perfect_clock { "perfect clock" } else { names[i] }));
+        }
     }
 }

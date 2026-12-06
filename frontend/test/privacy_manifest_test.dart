@@ -21,12 +21,16 @@ void main() {
   }
 
   test('declares exactly the data the app and server handle', () {
-    // The released build has no accounts (LOGIN_REQUIRED off). Turning them on adds the email address, name and
-    // user ID, all linked to the person, here and in the manifest.
+    // The released build has accounts (LOGIN_REQUIRED on): the email address, name and user ID are linked to the
+    // person. Turning accounts off removes those three here and in the manifest.
     expect(collected(), {
-      // Hum recordings and practice notes are not tied to anyone on the server.
+      'NSPrivacyCollectedDataTypeEmailAddress': true,
+      'NSPrivacyCollectedDataTypeName': true,
+      'NSPrivacyCollectedDataTypeUserID': true,
+      // Hum recordings are not tied to anyone on the server.
       'NSPrivacyCollectedDataTypeAudioData': false,
-      'NSPrivacyCollectedDataTypeOtherUserContent': false,
+      // Practice notes aren't either, but guidelines verified contributors write are kept with their account.
+      'NSPrivacyCollectedDataTypeOtherUserContent': true,
       // Apple: a retained IP address must be declared by how it is used. Cloud Run's request log keeps it.
       'NSPrivacyCollectedDataTypeOtherDiagnosticData': false,
     });

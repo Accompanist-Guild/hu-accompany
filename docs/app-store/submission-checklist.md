@@ -15,7 +15,13 @@ The backend is deployed at `https://hu-accompany-u4wd4ohuga-uc.a.run.app` (Cloud
 | Version page > Marketing URL | `https://accompanist.app` |
 | App Information > License Agreement | Apple's standard agreement is fine. `https://hu-accompany-u4wd4ohuga-uc.a.run.app/terms` is the app's own Terms of Service, and already includes Apple's required clauses if you choose a custom agreement. |
 
-The pages follow the server's `LOGIN_REQUIRED` and `TALK_MODE` settings (both off unless set), the same switches the app is built with, so they describe the app as released: no accounts, no Talk mode. If you ever build the app with either switched on, set the same variable on the Cloud Run service first, or the policy won't mention what the app does. With `TALK_MODE` off the server also refuses Talk mode requests, so nothing can reach Gemini or ElevenLabs while the policy leaves them out.
+The pages follow the server's `LOGIN_REQUIRED` and `TALK_MODE` settings, the same switches the app is built with. **The app is released with accounts** (`LOGIN_REQUIRED` is on by default in the app since the guidelines feature), so the server must have it on too, or the policy says there are no accounts while the app asks for an email:
+
+```bash
+gcloud run services update hu-accompany --region us-central1 --project accompanist-prod --update-env-vars LOGIN_REQUIRED=true
+```
+
+Talk mode stays off on both. If either switch ever changes, change the server's first. With `TALK_MODE` off the server also refuses Talk mode requests, so nothing can reach Gemini or ElevenLabs while the policy leaves them out.
 
 Build the app with the server address and key; the in-app Privacy Policy and Terms links then default to the same server's pages, and the support address defaults to `support@accompanist.app`:
 
@@ -31,17 +37,20 @@ The server shows the support address on the pages, so it must match: set `SUPPOR
 
 ## 2. App Privacy answers ("nutrition label")
 
-Declare these for the app as released (no accounts, no Talk mode). They match `frontend/ios/Runner/PrivacyInfo.xcprivacy` and the public Privacy Policy; if one changes, change all three.
+Declare these for the app as released (accounts on, no Talk mode). They match `frontend/ios/Runner/PrivacyInfo.xcprivacy` (pinned by `frontend/test/privacy_manifest_test.dart`) and the public Privacy Policy; if one changes, change all three.
 
 | Data type | Collected | Linked to the person | Used to track | Purpose |
 |---|---|---|---|---|
+| Contact Info > Email Address (the account) | Yes | **Yes** | No | App Functionality |
+| Contact Info > Name (optional, shown on guidelines a contributor publishes) | Yes | **Yes** | No | App Functionality |
+| Identifiers > User ID (the account's id and sign-in token) | Yes | **Yes** | No | App Functionality |
 | User Content > Audio Data (hum recordings, deleted after a few hours) | Yes | No | No | App Functionality |
-| User Content > Other User Content (notes detected while practising, with the piece's title) | Yes | No | No | App Functionality |
+| User Content > Other User Content (notes detected while practising; guidelines verified contributors write, kept with their account) | Yes | **Yes** | No | App Functionality |
 | Diagnostics > Other Diagnostic Data (IP address in the hosting provider's request log) | Yes | No | No | App Functionality |
 
 Everything else: not collected. **Tracking: No.** The app has no analytics, advertising or tracking code.
 
-If a later version turns on accounts (`LOGIN_REQUIRED`), add Contact Info > Email Address, Contact Info > Name and Identifiers > User ID, all *linked*, to the answers and the manifest. Talk mode (`TALK_MODE`) adds no new type (its voice and requests fall under the two User Content rows), but the policy then names Gemini and ElevenLabs.
+A build with accounts off (`LOGIN_REQUIRED=false`) drops the three account rows, and Other User Content becomes not linked. Talk mode (`TALK_MODE`) adds no new type (its voice and requests fall under the two User Content rows), but the policy then names Gemini and ElevenLabs.
 
 Judgement calls to confirm yourself, because Apple's wording is not always clear:
 
@@ -55,9 +64,9 @@ Judgement calls to confirm yourself, because Apple's wording is not always clear
 |---|---|
 | Privacy Policy link inside the app | Done: Settings > Privacy Policy, and on the sign-in screen |
 | Privacy Policy and Terms pages exist and open without signing in | Done: `/privacy`, `/terms`, `/support` on the backend, no key needed |
-| In-app account deletion (5.1.1(v)) | Not applicable: the released app has no accounts (login is off, and Settings hides Log out, Delete account and Export my data). With accounts on: Settings > Delete account |
-| Login only where needed (5.1.1(v)) | Done: no login at all |
-| Sign in with Apple | Not required: no sign-in |
+| In-app account deletion (5.1.1(v)) | Done: Settings > Delete account (removes the account and its tokens on the server). Also Settings > Export my data |
+| Login only where needed (5.1.1(v)) | **Risk.** The app asks everyone to sign in, though practising needs no account; accounts exist for the guideline contributor roles. Apple: "If your app doesn't include significant account-based features, let people use it without a login." If Review rejects on this, the fix is a "continue without an account" path |
+| Sign in with Apple | Not required: sign-in is the app's own email and password, no third-party login (4.8 applies only to third-party sign-in) |
 | Clear permission to share data with third-party AI (5.1.2(i)) | Not applicable: Talk mode is not in the released app, and the server refuses it. When it returns, it asks first (names Google Gemini and ElevenLabs) |
 | Microphone purpose string | Done: says it hears playing, humming and voice. With Talk mode off, "voice" is unused but harmless; shorten it if Review asks |
 | Privacy manifest (`PrivacyInfo.xcprivacy`) | Added and registered in the Runner target. It declares the data in section 2 and one required-reason API (file timestamps, reason `C617.1`, from the Rust engine's `stat`/`lstat`); I checked the linked library by name and found no boot-time, uptime, disk-space or user-defaults calls. Plugins and Flutter carry their own manifests. Confirm with Generate Privacy Report (section 5). |
@@ -69,10 +78,10 @@ Judgement calls to confirm yourself, because Apple's wording is not always clear
 
 ## 4. What to give App Review
 
-The released app has no sign-in, so untick **Sign-in required** in App Store Connect > App Review Information.
+The app asks for sign-in, so tick **Sign-in required** in App Store Connect > App Review Information and give Apple a **demo account**: create one in the app (against the live server) with an address you control, e.g. `appreview@accompanist.app`, and a strong password, and enter both there. Keep it working for as long as the app is in review and after; don't delete it.
 
 1. Notes to paste, adjusted as needed:
-   > No account is needed. Practice: open any score from the library, tap the record button and play the piece on a piano or other instrument near the device; the score marks each note as right or wrong as you play, and a summary appears when you finish. If you have no instrument, playing a recording of the piece from another device works. Hum: tap the record button on the Hum screen and hum for a few seconds; a song is made from it. The microphone is used only while recording. Privacy policy: https://hu-accompany-u4wd4ohuga-uc.a.run.app/privacy
+   > Sign in with the demo account above (or create your own account; only an email address is needed). Practice: open any score from the library, tap the record button and play the piece on a piano or other instrument near the device; the score marks each note as right or wrong as you play, and a summary appears when you finish. If you have no instrument, playing a recording of the piece from another device works. Hum: tap the record button on the Hum screen and hum for a few seconds; a song is made from it. The microphone is used only while recording. Privacy policy: https://hu-accompany-u4wd4ohuga-uc.a.run.app/privacy
 2. The server must be up and the database reachable when Review tests, and for the weeks after. The service runs one always-on instance for this reason; Neon's free plan still sleeps the database after 5 idle minutes (see legal-and-shipping.md, Step 5).
 
 ## 5. Before you press submit
