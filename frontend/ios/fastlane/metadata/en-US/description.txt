@@ -1,0 +1,23 @@
+Play. It listens. Your sheet music answers.
+
+Accompanist hears your instrument and marks every note on the score as you play it: green when it's right, a pencilled word when it isn't. It follows your tempo, so you never have to keep up with a metronome.
+
+HOW IT READS YOU
+• Right, on time: the note fills green.
+• A little off: the right key, a touch early or late, in yellow.
+• Early, late or missed: the note stays as written, with a small word under it saying what happened.
+• Wrong key: it names the key you pressed and the one written.
+• Repeats: the bars go back to black and fill in again, and your summary keeps every time through.
+• What's next: the notes to play now keep jumping until you play them.
+
+PLAY YOUR WAY
+Pick from 1,369 public-domain pieces, from Bach to Debussy. Play with both hands, or one at a time. Tap once to pause and write on the music, twice to finish.
+
+SEE WHAT TO FIX
+When you finish, a summary lists every mistake by section, with each time through a repeat. Tap one to find it on the score.
+
+HUM A SONG
+Hum a tune and Accompanist turns it into a song with a band behind it.
+
+PRIVATE BY DESIGN
+Your playing is analysed on your device. Only the notes it hears are sent to make your feedback, never the recording. No ads, no tracking.

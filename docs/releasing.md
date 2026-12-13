@@ -47,6 +47,63 @@ Then try it with **Actions > Release > Run workflow**: the **Sign the .dmg and h
 Apple (usually a few minutes), and the check step fails unless macOS rates both the app and the `.dmg` "Notarized
 Developer ID". Download the `.dmg` from the run page and open it: no warning.
 
+## The App Store (iPhone and iPad)
+
+The **Release iOS** workflow (`.github/workflows/release-ios.yml`, with `frontend/ios/fastlane`) builds the app,
+signs it, uploads it, waits for Apple to process it (it is then on TestFlight), sends the listing text
+(`frontend/ios/fastlane/metadata`) and screenshots (`frontend/ios/fastlane/screenshots`), and, when asked, submits it
+for review. Once Apple approves it, it goes live by itself.
+
+### Once, after Apple confirms the enrollment (about 30 minutes, in a browser)
+
+Apple has no way to do these from a script.
+
+1. **API key.** appstoreconnect.apple.com > Users and Access > Integrations > App Store Connect API > Team Keys >
+   **+**. Name it "GitHub releases" and give it the **Admin** role: the workflow uses it to upload and submit, and Xcode
+   uses it to make the signing certificates itself. Download the `.p8` (only possible once) and note its Key ID and
+   the Issuer ID above the table. The same key can notarize the Mac app: put the same three values in the
+   `NOTARY_KEY_*` secrets.
+2. **Register the app's ID.** developer.apple.com/account > Certificates, Identifiers & Profiles > Identifiers > **+**
+   > App IDs > App. Description "Accompanist", Bundle ID **Explicit** `app.accompanist`, no capabilities. Register.
+3. **Create the app.** App Store Connect > Apps > **+** > New App: platform iOS, name **Accompanist** (if taken,
+   something like "Accompanist: Sheet Music"; update `metadata/en-US/name.txt` to match), primary language English
+   (U.S.), bundle ID `app.accompanist`, SKU `accompanist-ios`, full access.
+4. **On the app's page in App Store Connect:**
+   - **App Privacy:** Get Started, and answer as in `docs/app-store/submission-checklist.md`, section 2. Publish.
+   - **Pricing and Availability:** Free. Countries: all, or fewer (see `legal-and-shipping.md`, Step 7).
+   - **App Information > Age Rating:** answer the questionnaire; for this release every content question is "None"
+     or "No", which gives 4+.
+   - **Business > Agreements:** accept anything pending (the free-apps agreement comes with the membership).
+   - If you offer the app in the EU: the Digital Services Act trader status (App Information).
+5. **A demo account for App Review:** create it in the app, against the live server (e.g. `appreview@accompanist.app`),
+   and keep it.
+6. **GitHub, Settings > Secrets and variables > Actions:**
+
+   | Name | Kind | Value |
+   |---|---|---|
+   | `ASC_KEY_ID`, `ASC_ISSUER_ID` | Secrets | From step 1 |
+   | `ASC_KEY_P8_BASE64` | Secret | `base64 -i AuthKey_XXXXXXXXXX.p8 \| pbcopy`, then paste |
+   | `APPLE_TEAM_ID` | Variable | developer.apple.com/account > Membership details > Team ID |
+   | `APP_STORE_SELLER_NAME` | Secret | The account holder's legal name (the copyright line; the same as `LEGAL_PUBLISHER` on the server) |
+   | `REVIEW_FIRST_NAME`, `REVIEW_LAST_NAME`, `REVIEW_PHONE`, `REVIEW_EMAIL` | Secrets | Who App Review contacts with questions (phone with country code, e.g. `+1 555 123 4567`) |
+   | `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD` | Secrets | The demo account from step 5 |
+   | `IOS_SUBMIT_ON_TAG` | Variable | Optional: `true` to submit every version tag for review too |
+
+   `SERVER_URL` and `APP_KEY` are the ones the Mac and Windows apps already use.
+
+### Each release
+
+**Actions > Release iOS > Run workflow**, and tick **Submit for review** (or leave it unticked to only upload to
+TestFlight and update the listing). It takes 30-60 minutes, most of it Apple processing the build. App Store Connect
+then says *Waiting for Review*; review usually takes a day or two, and Apple emails the result. The version is the one
+in `frontend/pubspec.yaml` (or the tag), so raise it for each release; the build number counts up by itself.
+
+To refresh the screenshots after the screens change: `scripts/app_store_screenshots.sh` (on a Mac with Xcode's iOS
+platform), then commit `frontend/ios/fastlane/screenshots`.
+
+If the run fails, its log names the step. The usual first-time causes: the app record or App Privacy answers are
+missing (step 3 or 4), an agreement is waiting in App Store Connect, or the name was already taken.
+
 ## Publishing an update
 
 1. Make the changes, and check them: `cd frontend && flutter analyze && flutter test`.

@@ -141,7 +141,7 @@ class _HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'HU ACCOMPONIST',
+                'ACCOMPANIST',
                 style: TextStyle(
                   color: PracticePalette.gold,
                   fontSize: 11,

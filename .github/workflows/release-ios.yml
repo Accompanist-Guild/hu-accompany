@@ -1,0 +1,129 @@
+name: Release iOS
+
+# Builds the iPhone/iPad app, uploads it to App Store Connect (TestFlight) and updates the listing and screenshots
+# there (frontend/ios/fastlane); with "submit", submits that build for App Review. See docs/releasing.md, "The App
+# Store", for the one-time setup in App Store Connect and the settings below.
+#
+# - Run workflow (manual): tick "Submit for review" to submit; leave it to only upload.
+# - A version tag (v1.2.3) runs it too, and submits only when the IOS_SUBMIT_ON_TAG variable is "true".
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Submit this build for App Review
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  ios:
+    needs: verify
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # The App Store Connect API key (Admin role): uploads, submits, and signs ("cloud signing").
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      APP_STORE_SELLER_NAME: ${{ secrets.APP_STORE_SELLER_NAME }}
+      # Who App Review contacts, and the account it signs in with.
+      REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+      REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+      REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+      REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+      REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+      REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+      # What the app is built with, as for the Mac and Windows apps (no UPDATE_FEED: the App Store updates it).
+      PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
+      TERMS_OF_SERVICE_URL: ${{ vars.TERMS_OF_SERVICE_URL }}
+      SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+      SERVER_URL: ${{ vars.SERVER_URL }}
+      APP_KEY: ${{ secrets.APP_KEY }}
+      TALK_MODE: ${{ vars.TALK_MODE }}
+      FASTLANE_SKIP_UPDATE_CHECK: '1'
+      FASTLANE_HIDE_CHANGELOG: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+
+      # fastlane is not reliable on the newest Ruby yet; this one is pinned.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: frontend/ios
+
+      - name: Check the settings are there
+        run: |
+          missing=()
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 APPLE_TEAM_ID APP_STORE_SELLER_NAME SERVER_URL APP_KEY \
+                      REVIEW_FIRST_NAME REVIEW_LAST_NAME REVIEW_PHONE REVIEW_EMAIL REVIEW_DEMO_USER REVIEW_DEMO_PASSWORD; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Not set yet (docs/releasing.md, \"The App Store\"): ${missing[*]}"
+            exit 1
+          fi
+          xcodebuild -version
+
+      - name: Work out the version and whether to submit
+        id: version
+        env:
+          SUBMIT_INPUT: ${{ inputs.submit }}
+          SUBMIT_ON_TAG: ${{ vars.IOS_SUBMIT_ON_TAG }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            submit="$([ "$SUBMIT_ON_TAG" = "true" ] && echo true || echo false)"
+          else
+            version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)"
+            submit="$([ "$SUBMIT_INPUT" = "true" ] && echo true || echo false)"
+          fi
+          # The App Store takes plain 1.2.3 only (no "-beta.1").
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$version' is not a version the App Store takes (like 1.2.3)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "submit=$submit" >> "$GITHUB_OUTPUT"
+          echo "Version $version, build $GITHUB_RUN_NUMBER, submit for review: $submit"
+
+      - name: Prepare the Xcode project (server address, version)
+        run: |
+          source ../scripts/release_defines.sh
+          flutter pub get
+          flutter build ios --config-only --release \
+            --build-name="${{ steps.version.outputs.version }}" \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            "${defines[@]}"
+
+      - name: Build, upload, update the listing (and submit)
+        working-directory: frontend/ios
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bundle exec fastlane release submit:${{ steps.version.outputs.submit }}
+
+      - name: Keep the app on the run page
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Accompanist-ios
+          path: frontend/build/ios/ipa/*.ipa
+          if-no-files-found: ignore

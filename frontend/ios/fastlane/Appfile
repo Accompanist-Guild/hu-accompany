@@ -1,0 +1,3 @@
+# The app, and the team from the APPLE_TEAM_ID setting (docs/releasing.md, "The App Store").
+app_identifier("app.accompanist")
+team_id(ENV["APPLE_TEAM_ID"]) if ENV["APPLE_TEAM_ID"]
