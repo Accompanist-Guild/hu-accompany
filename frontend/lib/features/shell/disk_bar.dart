@@ -70,7 +70,11 @@ class DiskBar extends StatelessWidget {
             builder: (context, box) {
               // Each disk gets an equal share of the width, up to the
               // spacing the row has on a wide screen.
-              final slot = min(maxDisk * 1.5, box.maxWidth / pages.length);
+              final shown = [
+                for (var i = 0; i < pages.length; i++)
+                  if (isShownSlot(i)) i,
+              ];
+              final slot = min(maxDisk * 1.5, box.maxWidth / shown.length);
               final disk = min(maxDisk, slot * 0.86);
               return Padding(
                 padding: EdgeInsets.only(bottom: bottom),
@@ -81,7 +85,7 @@ class DiskBar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (var i = 0; i < pages.length; i++)
+                        for (final i in shown)
                           SizedBox(
                             width: slot,
                             child: Center(

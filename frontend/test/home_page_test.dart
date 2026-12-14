@@ -158,10 +158,15 @@ void main() {
     for (var slot = PageSlot.practiceRoom; slot < diskPages.length; slot++) {
       expect(
         find.text(diskPages[slot].caption, skipOffstage: false),
-        findsOneWidget,
+        isShownSlot(slot) ? findsOneWidget : findsNothing,
         reason: diskPages[slot].title,
       );
     }
+    // Not finished, so not offered in a release build.
+    expect(
+      find.text(diskPages[PageSlot.discussion].caption, skipOffstage: false),
+      findsNothing,
+    );
     final minigames = find.text(diskPages[PageSlot.minigames].caption);
     await tester.ensureVisible(minigames);
     await tester.pumpAndSettle();

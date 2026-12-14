@@ -270,16 +270,20 @@ class _HomePageState extends State<HomePage> {
           spacing: gap,
           runSpacing: gap,
           children: [
-            // Every page but this one.
+            // Every page but this one, and those not offered (isShownSlot).
             for (
               var slot = PageSlot.practiceRoom;
               slot < diskPages.length;
               slot++
             )
-              SizedBox(
-                width: width,
-                child: _NavCard(page: diskPages[slot], onTap: () => _go(slot)),
-              ),
+              if (isShownSlot(slot))
+                SizedBox(
+                  width: width,
+                  child: _NavCard(
+                    page: diskPages[slot],
+                    onTap: () => _go(slot),
+                  ),
+                ),
           ],
         );
       },
