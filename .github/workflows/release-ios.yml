@@ -65,7 +65,7 @@ jobs:
       # fastlane is not reliable on the newest Ruby yet; this one is pinned.
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '3.4'
           bundler-cache: true
           working-directory: frontend/ios
 

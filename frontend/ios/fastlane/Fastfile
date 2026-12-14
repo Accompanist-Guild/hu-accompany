@@ -14,13 +14,16 @@
 #   REVIEW_FIRST_NAME, REVIEW_LAST_NAME, REVIEW_PHONE, REVIEW_EMAIL   who App Review contacts
 #   REVIEW_DEMO_USER, REVIEW_DEMO_PASSWORD         the account App Review signs in with
 require "base64"
+require "shellwords"
 require "tmpdir"
 
 default_platform(:ios)
 
 platform :ios do
+  # Settings pasted into GitHub often carry a stray line break or space, which splits the build command
+  # ("PK885W2ZQG: command not found"), so every value is trimmed.
   def setting(name)
-    value = ENV[name].to_s
+    value = ENV[name].to_s.strip
     UI.user_error!("#{name} is not set (see docs/releasing.md, \"The App Store\")") if value.empty?
     value
   end
@@ -38,8 +41,9 @@ platform :ios do
     # Xcode signs with the same key: it makes and renews the certificates and profiles itself ("cloud signing").
     key_file = File.join(Dir.tmpdir, "AuthKey_#{key_id}.p8")
     File.write(key_file, Base64.decode64(key_p8))
-    auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_file} " \
-           "-authenticationKeyID #{key_id} -authenticationKeyIssuerID #{issuer}"
+    # Each value is quoted for the shell xcodebuild runs in.
+    auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_file.shellescape} " \
+           "-authenticationKeyID #{key_id.shellescape} -authenticationKeyIssuerID #{issuer.shellescape}"
 
     ipa = build_app(
       workspace: "Runner.xcworkspace",
@@ -48,7 +52,7 @@ platform :ios do
       export_method: "app-store",
       export_team_id: team,
       export_options: { signingStyle: "automatic", teamID: team },
-      xcargs: "#{auth} DEVELOPMENT_TEAM=#{team} CODE_SIGN_STYLE=Automatic",
+      xcargs: "#{auth} DEVELOPMENT_TEAM=#{team.shellescape} CODE_SIGN_STYLE=Automatic",
       export_xcargs: auth,
       output_directory: "../build/ios/ipa",
       output_name: "Accompanist.ipa",
