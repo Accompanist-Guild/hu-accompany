@@ -45,15 +45,20 @@ platform :ios do
     auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_file.shellescape} " \
            "-authenticationKeyID #{key_id.shellescape} -authenticationKeyIssuerID #{issuer.shellescape}"
 
+    # The team goes into the project file (only on the build machine), not onto the command line: fastlane
+    # passes xcargs to the export step too, and that step refuses build settings like DEVELOPMENT_TEAM=.
+    update_code_signing_settings(path: "Runner.xcodeproj", targets: ["Runner"],
+                                 use_automatic_signing: true, team_id: team)
+
     ipa = build_app(
       workspace: "Runner.xcworkspace",
       scheme: "Runner",
       configuration: "Release",
-      export_method: "app-store",
+      export_method: "app-store-connect",
       export_team_id: team,
       export_options: { signingStyle: "automatic", teamID: team },
-      xcargs: "#{auth} DEVELOPMENT_TEAM=#{team.shellescape} CODE_SIGN_STYLE=Automatic",
-      export_xcargs: auth,
+      # Used for both the archive and the export.
+      xcargs: auth,
       output_directory: "../build/ios/ipa",
       output_name: "Accompanist.ipa",
       clean: true,
