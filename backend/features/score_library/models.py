@@ -49,7 +49,7 @@ class Score(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        from guidelines.services import sync_auto_tags
+        from features.practice_hub.guidelines.services import sync_auto_tags
 
         sync_auto_tags(self)
 

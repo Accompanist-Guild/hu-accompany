@@ -4,8 +4,8 @@ from typing import Iterable, List
 
 from django.db import transaction
 
-from practice_hub.feedback_generator.guidelines import GuidelineSpec
-from practice_hub.feedback_generator.judges.phase2.era import (
+from features.practice_hub.feedback_generator.guidelines import GuidelineSpec
+from features.practice_hub.feedback_generator.judges.phase2.era import (
     ERA_PROFILES,
     era_for_year,
     parse_composed_year,

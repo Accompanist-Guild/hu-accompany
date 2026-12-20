@@ -1,7 +1,7 @@
 """Run explicitly (feedback_generator isn't an installed app):
 
     cd backend
-    python manage.py test practice_hub.feedback_generator.guidelines.tests
+    python manage.py test features.practice_hub.feedback_generator.guidelines.tests
 """
 
 import json

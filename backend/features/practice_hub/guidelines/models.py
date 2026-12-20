@@ -3,7 +3,7 @@
 A Guideline is tutorial text attached to tags ("baroque", "bach", "fugue").
 It applies to every piece sharing ANY of its tags. Its Rubrics are the
 measurable half -- each one is converted to a framework-free RubricSpec
-(practice_hub.feedback_generator.guidelines) and checked on every phrase.
+(features.practice_hub.feedback_generator.guidelines) and checked on every phrase.
 
 `owner` and `visibility` are here so per-user and shared guidelines can be
 added later; today only admins / verified contributors author, and only
@@ -16,7 +16,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from practice_hub.feedback_generator.guidelines import (
+from features.practice_hub.feedback_generator.guidelines import (
     APPLIES_TO,
     DEFAULT_PASS_RATE,
     METRICS,

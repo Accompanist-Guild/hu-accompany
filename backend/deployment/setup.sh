@@ -3,21 +3,21 @@
 # Safe to run again: every stage checks what already exists and skips it, and it never changes a secret
 # that already exists (so re-running cannot lock the app out by rotating its key).
 #
-#   backend/deploy/setup.sh --check     show what is installed, logged in, and already done. Changes nothing.
-#   backend/deploy/setup.sh             do everything that is left (asks only for what it cannot find out)
-#   STAGES="secrets deploy" backend/deploy/setup.sh      only some stages. Stages, in order:
+#   backend/deployment/setup.sh --check     show what is installed, logged in, and already done. Changes nothing.
+#   backend/deployment/setup.sh             do everything that is left (asks only for what it cannot find out)
+#   STAGES="secrets deploy" backend/deployment/setup.sh      only some stages. Stages, in order:
 #                                       tools login gcp neon r2 secrets data deploy
 #
 # What no script can do for you: create the Google, Neon and Cloudflare accounts (a card is needed for
 # Google and for Cloudflare R2), approve the three browser logins, and create one R2 API token (a stage
-# prints the link). See deploy/README.md for what each stage does by hand.
+# prints the link). See deployment/README.md for what each stage does by hand.
 #
 # Handy inputs (all optional; anything missing is asked for): PROJECT BILLING_ACCOUNT BUDGET_USD REGION
 #   NEON_NAME R2_BUCKET PDMX_ROOT IMPORT_LIMIT SKIP_DATA=1 INSTALL_TOOLS=1 PYTHON
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."          # repo root
-STATE=backend/deploy/.setup-state   # non-secret answers, so a re-run doesn't ask again
+STATE=backend/deployment/.setup-state   # non-secret answers, so a re-run doesn't ask again
 [ -f "$STATE" ] && . "$STATE"
 
 REGION="${REGION:-us-central1}"
@@ -250,7 +250,7 @@ stage_deploy() {
   PROJECT="$PROJECT" REGION="$REGION" SERVICE="$SERVICE" \
   POSTGRES_HOST="$POSTGRES_HOST" POSTGRES_DB="$POSTGRES_DB" POSTGRES_USER="$POSTGRES_USER" \
   MUSICXML_BASE_URL="$MUSICXML_BASE_URL" SUPPORT_EMAIL="$SUPPORT_EMAIL" BILLING_ACCOUNT="${BILLING_ACCOUNT:-}" BUDGET_USD="$BUDGET_USD" \
-    backend/deploy/cloud-run.sh
+    backend/deployment/cloud-run.sh
 
   say "verify"
   local url key

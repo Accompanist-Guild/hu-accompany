@@ -26,7 +26,7 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods
 
-from practice_hub.feedback_generator.guidelines import APPLIES_TO, METRICS, OPERATORS, SEVERITIES, UNITS
+from features.practice_hub.feedback_generator.guidelines import APPLIES_TO, METRICS, OPERATORS, SEVERITIES, UNITS
 from features.accounts.models import AuthToken
 from features.accounts.tokens import _hash, presented
 

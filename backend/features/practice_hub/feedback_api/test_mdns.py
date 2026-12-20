@@ -2,7 +2,7 @@ from unittest import mock
 
 from django.test import SimpleTestCase
 
-from api.mdns import server_name
+from features.practice_hub.feedback_api.mdns import server_name
 
 
 class ServerNameTests(SimpleTestCase):
@@ -30,7 +30,7 @@ class StartTests(SimpleTestCase):
     """Starting a second server (or restarting one whose old announcement hasn't expired) must not crash Django."""
 
     def setUp(self):
-        import api.mdns as mdns
+        import features.practice_hub.feedback_api.mdns as mdns
 
         self.mdns = mdns
         mdns._zeroconf = None

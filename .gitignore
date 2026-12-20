@@ -117,7 +117,7 @@ backend/hum_data/
 *.sf2
 backend/.wrangler/
 
-# neonctl: which Neon organization to use (set by backend/deploy/setup.sh)
+# neonctl: which Neon organization to use (set by backend/deployment/setup.sh)
 .neon
 # Cloudflare's wrangler tool, when run from the repo root (backend/.wrangler/ is above)
 /.wrangler/

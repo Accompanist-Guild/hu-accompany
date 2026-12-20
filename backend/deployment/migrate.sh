@@ -3,8 +3,8 @@
 # address comes from the Cloud Run service's own settings and the password from Secret Manager, so nothing is typed
 # or saved. update.sh runs this before every deploy: new code must never meet tables it doesn't know.
 #
-#   backend/deploy/migrate.sh            apply what is missing (shows the plan first)
-#   PLAN_ONLY=1 backend/deploy/migrate.sh    only show what would be applied
+#   backend/deployment/migrate.sh            apply what is missing (shows the plan first)
+#   PLAN_ONLY=1 backend/deployment/migrate.sh    only show what would be applied
 #   PYTHON=/path/to/python ...           a Python with the backend's packages (default: backend/.venv, else python3)
 set -euo pipefail
 

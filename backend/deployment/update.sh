@@ -5,7 +5,7 @@
 # Use setup.sh / cloud-run.sh only to set the server up or change its settings. It first brings the database's tables
 # up to date (migrate.sh), so new code never meets tables it doesn't know.
 #
-#   backend/deploy/update.sh            (PROJECT, REGION, SERVICE can be overridden)
+#   backend/deployment/update.sh            (PROJECT, REGION, SERVICE can be overridden)
 #
 # DRY_RUN=1 prints every command instead of running it.
 set -euo pipefail

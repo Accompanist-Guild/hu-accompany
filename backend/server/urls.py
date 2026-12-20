@@ -9,9 +9,9 @@ from django.urls import re_path
 from server import legal, views
 
 urlpatterns = [
-    path("", include("api.urls")),
+    path("", include("features.practice_hub.feedback_api.urls")),
     path("", include("features.score_library.urls")),
-    path("", include("guidelines.urls")),
+    path("", include("features.practice_hub.guidelines.urls")),
     path("", include("features.hum_to_song.urls")),
     path("", include("features.accounts.urls")),
     re_path(r'^storage/(?P<path>.*)$', views.storage),

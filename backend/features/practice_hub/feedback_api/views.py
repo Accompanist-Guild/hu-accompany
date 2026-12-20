@@ -6,9 +6,9 @@ from django.conf import settings
 from django.http import JsonResponse, HttpRequest
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
-from practice_hub.feedback_generator import judge_phrase, judge_piece
-from practice_hub.feedback_generator import store as feedback_store
-from practice_hub.feedback_generator.errors import InvalidNoteData, InvalidSessionId, StorageFailed
+from features.practice_hub.feedback_generator import judge_phrase, judge_piece
+from features.practice_hub.feedback_generator import store as feedback_store
+from features.practice_hub.feedback_generator.errors import InvalidNoteData, InvalidSessionId, StorageFailed
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ def _piece_guidelines(piece):
     if not piece:
         return []
     try:
-        from guidelines.services import resolve_guidelines, tags_for_score
+        from features.practice_hub.guidelines.services import resolve_guidelines, tags_for_score
 
         tags = list(piece.get("tags") or [])
         if piece.get("score_id") is not None:

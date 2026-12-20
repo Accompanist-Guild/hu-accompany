@@ -35,8 +35,8 @@ INSTALLED_APPS = [
     # Each app keeps its original label (see its apps.py), so table names and migration
     # history are unchanged by the folder moves.
     "features.accounts",
-    "api",
-    "guidelines",
+    "features.practice_hub.feedback_api",
+    "features.practice_hub.guidelines",
     "features.score_library",
     "features.hum_to_song",
 ]

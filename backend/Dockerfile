@@ -27,7 +27,7 @@ COPY . .
 
 # Production mode is on in this image, so a container started without its secrets fails loudly
 # instead of running open. The hum feature keeps its working files under HUM_DATA_DIR, which on
-# Cloud Run is memory-backed, so deploy/gunicorn.conf.py also sweeps old ones out.
+# Cloud Run is memory-backed, so deployment/gunicorn.conf.py also sweeps old ones out.
 ENV DJANGO_ENV=production \
     HUM_DATA_DIR=/tmp/hum_data \
     RUNS_DIR=/tmp/hum_data/runs \
@@ -40,4 +40,4 @@ RUN useradd --system --create-home app
 USER app
 
 EXPOSE 8080
-CMD ["gunicorn", "-c", "deploy/gunicorn.conf.py", "server.wsgi:application"]
+CMD ["gunicorn", "-c", "deployment/gunicorn.conf.py", "server.wsgi:application"]

@@ -1,6 +1,6 @@
 """The public pages App Store review looks for: /privacy, /terms and /support.
 
-The text lives in backend/legal/*.html as plain HTML with {{PLACEHOLDERS}}, filled in from settings on each
+The text lives in Backend/server/legal_pages/*.html as plain HTML with {{PLACEHOLDERS}}, filled in from settings on each
 request so the pages can't disagree with how the server is set up (who publishes it, where to write, how long
 hum recordings are kept, whether accounts and Talk mode exist). They need no key: anyone, including App Review,
 must be able to read them.
@@ -36,7 +36,7 @@ SWITCHES = ("LOGIN_REQUIRED", "TALK_MODE")
 
 @lru_cache(maxsize=16)
 def _read(name: str) -> str:
-    return (settings.BASE_DIR / "legal" / f"{name}.html").read_text(encoding="utf-8")
+    return (settings.BASE_DIR / "server" / "legal_pages" / f"{name}.html").read_text(encoding="utf-8")
 
 
 def _hours(value: float) -> str:

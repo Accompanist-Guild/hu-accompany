@@ -12,7 +12,7 @@ add. The author always confirms the structured rule before it is saved.
 import re
 from typing import List, Optional, Tuple
 
-from practice_hub.feedback_generator.guidelines import METRICS, unit_allowed
+from features.practice_hub.feedback_generator.guidelines import METRICS, unit_allowed
 
 from . import vocab
 from .base import ParseResult

@@ -376,7 +376,7 @@ class StorageViewTests(SimpleTestCase):
         self.assertEqual(b"".join(response.streaming_content), b"hi")
 
 
-@override_settings(ROOT_URLCONF="api.urls", MIDDLEWARE=[])
+@override_settings(ROOT_URLCONF="features.practice_hub.feedback_api.urls", MIDDLEWARE=[])
 class QuizRouteTests(SimpleTestCase):
     def test_the_quiz_routes_exist(self):
         c = Client()

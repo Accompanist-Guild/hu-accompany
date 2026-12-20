@@ -6,7 +6,10 @@ from django.apps import AppConfig
 
 class ApiConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "api"
+    name = "features.practice_hub.feedback_api"
+    # The label the migrations were applied under (and the table prefix: api_work), kept so
+    # moving the folder from api/ doesn't orphan them.
+    label = "api"
 
     def ready(self):
         # Only advertise while actually serving requests: skip management

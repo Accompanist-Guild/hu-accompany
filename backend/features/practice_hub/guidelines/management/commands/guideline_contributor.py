@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 
-from guidelines.permissions import CONTRIBUTOR_GROUP
+from features.practice_hub.guidelines.permissions import CONTRIBUTOR_GROUP
 
 
 class Command(BaseCommand):

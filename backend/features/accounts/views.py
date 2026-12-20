@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from guidelines.permissions import roles_of
+from features.practice_hub.guidelines.permissions import roles_of
 
 from . import tokens
 

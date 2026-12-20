@@ -162,8 +162,8 @@ class GuidelineFeedbackTests(FeedbackViewTestCase):
 
     def setUp(self):
         super().setUp()
-        from guidelines.models import Guideline, Rubric
-        from guidelines.services import tag_objects
+        from features.practice_hub.guidelines.models import Guideline, Rubric
+        from features.practice_hub.guidelines.services import tag_objects
 
         self.guideline = Guideline.objects.create(
             title="Baroque: detached touch", body="Play detached.", status=Guideline.PUBLISHED, version=2
