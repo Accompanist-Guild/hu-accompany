@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from scores.models import Score
+from features.score_library.models import Score
 
 from . import services
 from .models import Guideline, Rubric, Tag, slugify_tag
@@ -141,7 +141,7 @@ class ScoreTagTests(TestCase):
 
 import json  # noqa: E402
 
-from User_accounts import tokens  # noqa: E402
+from features.accounts import tokens  # noqa: E402
 
 from .parsing import get_translator  # noqa: E402
 

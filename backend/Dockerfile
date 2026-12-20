@@ -10,7 +10,7 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # fluidsynth turns MIDI into sound and fluid-soundfont-gm provides the General MIDI soundfont it needs
-# (/usr/share/sounds/sf2/FluidR3_GM.sf2, one of the places hum/engine/accompanist/audio/render.py looks).
+# (/usr/share/sounds/sf2/FluidR3_GM.sf2, one of the places features/hum_to_song/engine/accompanist/audio/render.py looks).
 # libgomp1 is the OpenMP runtime that onnxruntime wants on a slim image.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends fluidsynth fluid-soundfont-gm libsndfile1 libgomp1 \

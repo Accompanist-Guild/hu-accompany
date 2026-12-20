@@ -10,7 +10,7 @@ from functools import wraps
 
 from django.http import JsonResponse
 
-from User_accounts.tokens import token_required
+from features.accounts.tokens import token_required
 
 CONTRIBUTOR_GROUP = "guideline_contributor"
 

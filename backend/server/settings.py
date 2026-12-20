@@ -32,11 +32,13 @@ TALK_MODE = _config["TALK_MODE"]  # whether the pages describe Talk mode (Gemini
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
-    "User_accounts",
+    # Each app keeps its original label (see its apps.py), so table names and migration
+    # history are unchanged by the folder moves.
+    "features.accounts",
     "api",
     "guidelines",
-    "scores",
-    "hum",
+    "features.score_library",
+    "features.hum_to_song",
 ]
 
 # Root directory score files are stored under; the DB stores paths

@@ -410,7 +410,7 @@ class RealUrlConfTests(SimpleTestCase):
     def test_the_public_library_paths_are_the_real_score_routes(self):
         # PUBLIC_READ is a pattern of its own, so check it still names the routes in scores/urls.py.
         from django.urls import resolve
-        from scores import views as score_views
+        from features.score_library import views as score_views
         from server.middleware import PUBLIC_READ
         for url, view in (("/api/scores/search", score_views.search_view),
                           ("/api/scores/8836/musicxml", score_views.musicxml_view)):

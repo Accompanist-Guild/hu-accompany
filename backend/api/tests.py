@@ -208,7 +208,7 @@ class GuidelineFeedbackTests(FeedbackViewTestCase):
         self.assertEqual(stored["guidelines_applied"][0]["id"], self.guideline.pk)
 
     def test_score_id_resolves_the_scores_tags(self):
-        from scores.models import Score
+        from features.score_library.models import Score
 
         score = Score.objects.create(
             title="Prelude", composer="Bach", pdmx_path="mxl/p.mxl", musicxml_path="musicxml/p.musicxml",

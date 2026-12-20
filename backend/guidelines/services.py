@@ -72,7 +72,7 @@ def resolve_guidelines(tags: Iterable[str]) -> List[GuidelineSpec]:
 
 
 def tags_for_score(score_id) -> List[str]:
-    from scores.models import Score
+    from features.score_library.models import Score
 
     score = Score.objects.filter(pk=score_id).prefetch_related("tags").first()
     return [tag.slug for tag in score.tags.all()] if score else []
