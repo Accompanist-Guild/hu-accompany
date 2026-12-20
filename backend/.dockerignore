@@ -11,16 +11,10 @@ hum_data/
 storage/
 enhanced_pdfs/
 
-# The retired PDF/OMR pipeline and its helpers: nothing the live apps import (see requirements-prod.txt)
-Archive/
-pdf_processor/
-image_enhancer/
-imslp_search/
-db/
+# The local PDMX catalog (pdmx.db, 71 MB): not shipped in the image
 services/
 
-# Samples and notes that aren't part of the running server
-rust_samples/
+# Notes that aren't part of the running server
 *.md
 
 # Python and tooling noise
