@@ -1,15 +1,20 @@
 #!/bin/bash
+# Builds the Rust audio engine (native_ffi) for macOS and iOS and copies the static libraries into
+# the Flutter app's ios/ folder. Mac only. Run from anywhere: paths are worked out from this file.
 set -e
 
 unset BINDGEN_EXTRA_CLANG_ARGS
 unset SDKROOT
 
-echo "1. Generating Dart glue code..."
-cd frontend
-flutter_rust_bridge_codegen generate
-cd ..
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+APP="$ROOT/Frontend/app"
+ENGINE="$ROOT/native_ffi"
 
-cd native_ffi
+echo "1. Generating Dart glue code..."
+cd "$APP"
+flutter_rust_bridge_codegen generate
+
+cd "$ENGINE"
 
 echo "2. Compiling Rust for macOS Apple Silicon..."
 cargo build --release --target aarch64-apple-darwin
@@ -19,13 +24,12 @@ cargo build --release --target aarch64-apple-ios
 
 # If you also want iOS Simulator support:
 cargo build --release --target aarch64-apple-ios-sim
-cd ..
 
-echo "4. Copying compiled binary into Flutter frontend..."
+echo "4. Copying compiled binary into the Flutter app..."
 
-cp native_ffi/target/aarch64-apple-ios-sim/release/libnative_ffi.a frontend/ios/libnative_ffi_sim.a
-cp native_ffi/target/aarch64-apple-ios/release/libnative_ffi.a frontend/ios/libnative_ffi.a
-cp native_ffi/target/aarch64-apple-ios/release/libnative_ffi.a frontend/ios/libnative_ffi_desktop.a
+cp "$ENGINE/target/aarch64-apple-ios-sim/release/libnative_ffi.a" "$APP/ios/libnative_ffi_sim.a"
+cp "$ENGINE/target/aarch64-apple-ios/release/libnative_ffi.a" "$APP/ios/libnative_ffi.a"
+cp "$ENGINE/target/aarch64-apple-ios/release/libnative_ffi.a" "$APP/ios/libnative_ffi_desktop.a"
 
 
-echo "Done! Rust backend updated and copied to frontend."
+echo "Done! Rust engine rebuilt and copied into the app."

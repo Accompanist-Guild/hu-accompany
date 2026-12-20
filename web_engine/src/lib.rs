@@ -2,9 +2,9 @@
 //! network and score follower as native_ffi, fed the browser's microphone.
 //!
 //! JavaScript loads a piece (the `PieceData` JSON the app sends Rust, see
-//! frontend/lib/features/practice/score_timeline.dart), pushes audio as it
+//! Frontend/app/lib/features/practice/score_timeline.dart), pushes audio as it
 //! arrives and reads back the notes heard, in the same records the app gets
-//! from `notesStream()`. Built by build.sh into website/engine/.
+//! from `notesStream()`. Built by build.sh into Frontend/website/engine/.
 
 use native_ffi::audio::NeuralSession;
 use native_ffi::models::PieceData;

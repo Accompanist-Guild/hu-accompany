@@ -18,7 +18,7 @@ usage() { echo "usage: $0 app <App.app> | dmg <file.dmg>" >&2; exit 2; }
 [ "$#" -eq 2 ] || usage
 what="$1" target="$2"
 here="$(cd "$(dirname "$0")/.." && pwd)"
-entitlements="$here/frontend/macos/Runner/Release.entitlements"
+entitlements="$here/Frontend/app/macos/Runner/Release.entitlements"
 keychain="$HOME/Library/Keychains/accompanist-signing.keychain-db"
 
 if [ -z "${SIGN_IDENTITY:-}" ] && [ -z "${MACOS_CERT_P12_BASE64:-}" ]; then

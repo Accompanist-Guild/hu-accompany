@@ -736,7 +736,7 @@ class LegalPagesTests(SimpleTestCase):
             self.assertIn(label, html, label)
 
     def test_the_wording_matches_the_buttons_the_app_really_has(self):
-        settings_page = Path(__file__).resolve().parents[2] / "frontend/lib/features/settings/settings_page.dart"
+        settings_page = Path(__file__).resolve().parents[2] / "Frontend/app/lib/features/settings/settings_page.dart"
         if not settings_page.is_file():
             self.skipTest("the Flutter app is not in this checkout (e.g. inside the Docker image)")
         source = settings_page.read_text()

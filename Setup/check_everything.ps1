@@ -10,7 +10,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 
 # Where each part of the project lives (relative to the repo root).
 $BackendDir   = Join-Path $Root 'Backend'
-$AppDir       = Join-Path $Root 'frontend'
+$AppDir       = Join-Path $Root 'Frontend\app'
 $NativeFfiDir = Join-Path $Root 'native_ffi'
 $WebEngineDir = Join-Path $Root 'web_engine'
 

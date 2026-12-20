@@ -2,7 +2,7 @@
 
 The Flutter app has no fixed IP to call — dev machines hop between
 networks/DHCP leases — so instead of hardcoding an address, the app
-discovers this service by name (see frontend/lib/ServerDiscovery.dart).
+discovers this service by name (see Frontend/app/lib/ServerDiscovery.dart).
 """
 
 import atexit

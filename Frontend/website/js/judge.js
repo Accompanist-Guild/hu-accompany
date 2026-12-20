@@ -1,5 +1,5 @@
 // The app's note-by-note judging, for the website's play-along. A line-for-line port of
-// frontend/lib/features/practice/score_timeline.dart (layout) and live_judge.dart (LiveJudge):
+// Frontend/app/lib/features/practice/score_timeline.dart (layout) and live_judge.dart (LiveJudge):
 // change those and this together, so the website grades exactly like the app.
 
 export const Result = Object.freeze({

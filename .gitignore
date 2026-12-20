@@ -120,12 +120,12 @@ Backend/.wrangler/
 .neon
 # Cloudflare's wrangler tool, when run from the repo root (Backend/.wrangler/ is above)
 /.wrangler/
-# Website: assembled by website/build.sh (the engine alone is 16 MB)
-website/engine/
-website/viewer/
-website/licenses.html
+# Website: assembled by Frontend/website/build.sh (the engine alone is 16 MB)
+Frontend/website/engine/
+Frontend/website/viewer/
+Frontend/website/licenses.html
 web_engine/target/
-website/dist/
+Frontend/website/dist/
 
 # Private notes on how user accounts are stored
 user-accounts-storage.md

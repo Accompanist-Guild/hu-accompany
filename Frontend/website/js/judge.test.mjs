@@ -1,5 +1,5 @@
-// The app's LiveJudge tests (frontend/test/score_practice_test.dart), run against the website's
-// port:  node --test website/js/
+// The app's LiveJudge tests (Frontend/app/test/score_practice_test.dart), run against the website's
+// port:  node --test Frontend/website/js/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LiveJudge, Result, layout } from './judge.js';

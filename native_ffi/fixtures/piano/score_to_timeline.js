@@ -1,4 +1,4 @@
-// Reads a MusicXML score the way the app does (frontend/assets/osmd/score_timeline.js,
+// Reads a MusicXML score the way the app does (Frontend/app/assets/osmd/score_timeline.js,
 // on the bundled OSMD) and prints a summary, or writes the timeline JSON for perform.py.
 //
 //   npm install jsdom          (once, anywhere on NODE_PATH)
@@ -8,7 +8,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const vc = new VirtualConsole(); // OSMD's canvas text measuring is not needed to parse
 const dom = new JSDOM('<!DOCTYPE html><div id="score"></div>', { pretendToBeVisual: true, runScripts: 'outside-only', virtualConsole: vc });
 const w = dom.window;
-const osmdDir = require('path').join(__dirname, '../../../frontend/assets/osmd/');
+const osmdDir = require('path').join(__dirname, '../../../Frontend/app/assets/osmd/');
 w.eval(fs.readFileSync(osmdDir + 'opensheetmusicdisplay.min.js', 'utf8'));
 w.eval(fs.readFileSync(osmdDir + 'score_timeline.js', 'utf8'));
 const osmd = new w.opensheetmusicdisplay.OpenSheetMusicDisplay('score', { autoResize: false, backend: 'svg' });

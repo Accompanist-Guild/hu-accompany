@@ -1,7 +1,7 @@
 // Talks to a real backend, so it only runs when you point it at one:
 //
 //   cd Backend && python manage.py runserver 8765
-//   cd frontend && HUM_SERVER=http://127.0.0.1:8765 \
+//   cd Frontend/app && HUM_SERVER=http://127.0.0.1:8765 \
 //       HUM_WAV=../Backend/features/hum_to_song/tests/fixtures/hum_sample.wav flutter test test/hum_live_test.dart
 //
 // It checks the app's side of the contract against the backend's real answers:

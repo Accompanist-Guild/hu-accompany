@@ -1,6 +1,6 @@
 // The website's one free play-along: the app's score page (viewer/, in an iframe), the app's
 // note detector (engine-worker.js) and the app's judging (judge.js), wired the way
-// frontend/lib/main.dart wires them for a score. Everything runs in the visitor's browser.
+// Frontend/app/lib/main.dart wires them for a score. Everything runs in the visitor's browser.
 import { LiveJudge, isMistake, layout, pieceData, timeName } from './judge.js';
 
 const SCORE_URL = 'scores/fur-elise.musicxml';
