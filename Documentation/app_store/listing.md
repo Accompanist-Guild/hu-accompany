@@ -1,6 +1,6 @@
 # App Store listing (draft)
 
-What to paste into App Store Connect for the first release (no accounts, no Talk mode). Written in the website's voice; edit freely. The limits are Apple's, and `python3 Documentation/app_store/check_listing.py` checks the lengths.
+What goes into App Store Connect for the first release (accounts on, no Talk mode). The "Release iOS" workflow uploads it from `Frontend/app/ios/fastlane/metadata`; change the text there, and here. Written in the website's voice; edit freely. The limits are Apple's, and `python3 Documentation/app_store/check_listing.py` checks the lengths.
 
 ## App Information
 
@@ -43,7 +43,7 @@ HUM A SONG
 Hum a tune and Accompanist turns it into a song with a band behind it.
 
 PRIVATE BY DESIGN
-Your playing is analysed on your device. Only the notes it hears are sent to make your feedback, never the recording. No account, no ads, no tracking.
+Your playing is analysed on your device. Only the notes it hears are sent to make your feedback, never the recording. No ads, no tracking.
 
 ## Keywords (max 100, comma separated, no spaces needed)
 

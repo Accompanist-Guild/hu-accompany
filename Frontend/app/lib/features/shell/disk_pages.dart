@@ -1,3 +1,4 @@
+import 'package:hu_accomponist/config/app_constants.dart';
 import 'package:flutter/material.dart';
 
 import 'package:hu_accomponist/shared/theme/Color_Theme.dart';
@@ -28,6 +29,11 @@ const Duration navTooltipWait = Duration(milliseconds: 400);
 /// The pages of the shell. The first ones are [diskPages], in the order of
 /// the disks; User Account has no disk and is opened from the person's icon
 /// on Home.
+/// Whether section [slot] is offered in the menus (the disk bar, the drawer, Home and the tutorial). A hidden
+/// section keeps its slot, so every other one keeps its number; only the way to it is gone.
+bool isShownSlot(int slot) =>
+    slot != PageSlot.discussion || AppConstants.discussionHub;
+
 abstract final class PageSlot {
   static const int home = 0;
 

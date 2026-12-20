@@ -108,7 +108,13 @@ class _DiskDrawerState extends State<DiskDrawer>
   /// Disks per column. Pages fill the left column top to bottom, then the
   /// right; an odd one out (the seventh of seven) sits in the middle of the
   /// bottom row.
-  int get _perColumn => widget.pages.length ~/ 2;
+  int get _perColumn => _shown.length ~/ 2;
+
+  /// The slots offered (isShownSlot), in order: a hidden one leaves no gap.
+  List<int> get _shown => [
+    for (var i = 0; i < widget.pages.length; i++)
+      if (isShownSlot(i)) i,
+  ];
 
   Widget _scatter(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -136,10 +142,10 @@ class _DiskDrawerState extends State<DiskDrawer>
 
     return Stack(
       children: [
-        for (var i = 0; i < widget.pages.length; i++)
+        for (final (position, i) in _shown.indexed)
           () {
-            final column = i ~/ _perColumn;
-            final row = i % _perColumn;
+            final column = position ~/ _perColumn;
+            final row = position % _perColumn;
             final centerX = switch (column) {
               0 => leftX,
               1 => rightX,

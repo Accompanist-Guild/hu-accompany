@@ -53,6 +53,13 @@ class _CounterState extends State<_Counter> {
   );
 }
 
+/// The pages offered in the menus: a section switched off (isShownSlot), like the Discussion Hub in release builds,
+/// has no disk.
+final List<DiskPage> shownPages = [
+  for (final (slot, page) in diskPages.indexed)
+    if (isShownSlot(slot)) page,
+];
+
 void main() {
   late ShellController shell;
   late AuthController auth;
@@ -168,8 +175,16 @@ void main() {
     testWidgets('shows every disk, one marked', (tester) async {
       await pumpShell(tester);
       final icons = tester.widgetList<Icon>(_barIcons());
-      expect(icons.map((d) => d.icon), [for (final p in diskPages) p.icon]);
+      expect(icons.map((d) => d.icon), [for (final p in shownPages) p.icon]);
       expect(icons.where(_marked).length, 1);
+    });
+
+    testWidgets('has no disk for the unfinished Discussion Hub', (
+      tester,
+    ) async {
+      await pumpShell(tester);
+      final icons = tester.widgetList<Icon>(_barIcons()).map((d) => d.icon);
+      expect(icons, isNot(contains(diskPages[PageSlot.discussion].icon)));
     });
 
     testWidgets('the disks sit in a row, evenly spaced and centred', (
@@ -177,7 +192,7 @@ void main() {
     ) async {
       await pumpShell(tester);
       final centers = [
-        for (final page in diskPages) tester.getCenter(_barIcon(page.icon)),
+        for (final page in shownPages) tester.getCenter(_barIcon(page.icon)),
       ];
       final step = centers[1].dx - centers[0].dx;
       for (var i = 1; i < centers.length; i++) {
@@ -195,7 +210,7 @@ void main() {
       tester.view.physicalSize = const Size(320, 568);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      for (final page in diskPages) {
+      for (final page in shownPages) {
         final rect = tester.getRect(_barIcon(page.icon));
         expect(rect.left, greaterThanOrEqualTo(0), reason: page.title);
         expect(rect.right, lessThanOrEqualTo(320), reason: page.title);
@@ -361,7 +376,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(haptics, contains('HapticFeedbackType.mediumImpact'));
-      for (final page in diskPages) {
+      for (final page in shownPages) {
         expect(find.text(page.title.toUpperCase()), findsWidgets);
       }
       expect(find.text('MINIGAMES'), findsOneWidget);
@@ -376,7 +391,7 @@ void main() {
       await tester.longPress(find.byType(DiskBar));
       await tester.pumpAndSettle();
 
-      for (final page in diskPages) {
+      for (final page in shownPages) {
         final label = tester.widget<Text>(find.text(page.title.toUpperCase()));
         // No fallback style: the yellow double underline that shows when
         // text has no Material above it.

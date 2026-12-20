@@ -18,7 +18,7 @@ app listens and gives feedback on each phrase. It also has a music quiz and "hum
 | `Datas/` | All data: score files (`storage/`), the PDMX score catalog (`score_catalog/`), hum recordings (`hum_data/`), the database dump | [backend.md](backend.md#data) |
 | `Documentation/` | These documents | |
 | `Archives/` | Code and files the app and server no longer use | [../Archives/README.md](../Archives/README.md) |
-| `.github/` | CI (`ci.yml`) and the release workflow (`release.yml`) | [releasing.md](releasing.md) |
+| `.github/` | CI (`ci.yml`), the Mac and Windows release (`release.yml`) and the App Store release (`release-ios.yml`) | [releasing.md](releasing.md) |
 
 ## How to run it locally
 

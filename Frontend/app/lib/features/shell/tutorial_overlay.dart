@@ -333,42 +333,43 @@ class _Card extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final page in pages)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xxs),
-              child: Row(
-                children: [
-                  MiniDisk(
-                    size: 30,
-                    diskColor: page.diskColor,
-                    icon: page.icon,
-                    spin: false,
-                  ),
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${page.title}  ',
-                            style: const TextStyle(
-                              color: PracticePalette.brown,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          TextSpan(
-                            text: page.caption,
-                            style: const TextStyle(
-                              color: PracticePalette.mutedBrown,
-                            ),
-                          ),
-                        ],
-                      ),
-                      style: const TextStyle(fontSize: 13, height: 1.3),
+            if (isShownSlot(diskPages.indexOf(page)))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.xxs),
+                child: Row(
+                  children: [
+                    MiniDisk(
+                      size: 30,
+                      diskColor: page.diskColor,
+                      icon: page.icon,
+                      spin: false,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: Space.sm),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${page.title}  ',
+                              style: const TextStyle(
+                                color: PracticePalette.brown,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(
+                              text: page.caption,
+                              style: const TextStyle(
+                                color: PracticePalette.mutedBrown,
+                              ),
+                            ),
+                          ],
+                        ),
+                        style: const TextStyle(fontSize: 13, height: 1.3),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
           const SizedBox(height: Space.xs),
           const Text(
             'Some disks hold more than one page: pick one from the tabs at '

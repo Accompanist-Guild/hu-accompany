@@ -54,6 +54,12 @@ abstract final class AppConstants {
         : '$serverUrl/terms',
   );
 
+  /// Whether the Discussion Hub is offered in the menus. It isn't built yet (its page says "coming soon"), and
+  /// App Review rejects placeholder features, so release builds leave it out. To show it while working on it:
+  ///
+  ///   flutter run --dart-define=DISCUSSION_HUB=true
+  static const bool discussionHub = bool.fromEnvironment('DISCUSSION_HUB');
+
   /// Where the app asks whether a newer version is out: GitHub's "latest
   /// release" for the repository. Only the release workflow sets it (see
   /// .github/workflows/release.yml), for the downloadable Mac and Windows
