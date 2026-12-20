@@ -363,7 +363,7 @@ class StorageViewTests(SimpleTestCase):
 
     def view(self, debug):
         from server.views import storage
-        with override_settings(BASE_DIR=Path(self.root.name), DEBUG=debug):
+        with override_settings(STORAGE_ROOT=Path(self.root.name) / "storage", DEBUG=debug):
             return storage(self.request, "hello.txt")
 
     def test_it_is_a_404_when_not_debugging(self):
@@ -374,6 +374,51 @@ class StorageViewTests(SimpleTestCase):
     def test_it_still_serves_files_in_development(self):
         response = self.view(debug=True)
         self.assertEqual(b"".join(response.streaming_content), b"hi")
+
+
+class DataRootTests(SimpleTestCase):
+    """All data lives under DATA_ROOT (the repo's Datas/ folder by default). settings.py reads the
+    environment when it is imported, so each case imports it in a fresh Python."""
+
+    BACKEND = Path(__file__).resolve().parents[1]
+    SCRIPT = (
+        "import json; from server import settings as s; "
+        "print(json.dumps({k: str(getattr(s, k)) for k in "
+        "('DATA_ROOT', 'STORAGE_ROOT', 'SCORE_CATALOG_DIR', 'HUM_DATA_DIR')}))"
+    )
+
+    def settings_with(self, **env):
+        import json
+        import os
+        import subprocess
+        import sys
+
+        environ = {k: v for k, v in os.environ.items() if k not in ("DATA_ROOT", "HUM_DATA_DIR")}
+        environ.update(env)
+        out = subprocess.run(
+            [sys.executable, "-c", self.SCRIPT], cwd=self.BACKEND, env=environ,
+            capture_output=True, text=True, check=True,
+        ).stdout
+        return {k: Path(v) for k, v in json.loads(out.strip().splitlines()[-1]).items()}
+
+    def test_the_default_is_the_repos_datas_folder(self):
+        s = self.settings_with()
+        self.assertEqual(s["DATA_ROOT"], self.BACKEND.parent / "Datas")
+        self.assertEqual(s["STORAGE_ROOT"], s["DATA_ROOT"] / "storage")
+        self.assertEqual(s["SCORE_CATALOG_DIR"], s["DATA_ROOT"] / "score_catalog")
+        self.assertEqual(s["HUM_DATA_DIR"], s["DATA_ROOT"] / "hum_data")
+
+    def test_DATA_ROOT_moves_every_data_folder(self):
+        root = Path(tempfile.gettempdir()) / "elsewhere"
+        s = self.settings_with(DATA_ROOT=str(root))
+        self.assertEqual(s["STORAGE_ROOT"], root / "storage")
+        self.assertEqual(s["SCORE_CATALOG_DIR"], root / "score_catalog")
+        self.assertEqual(s["HUM_DATA_DIR"], root / "hum_data")
+
+    def test_HUM_DATA_DIR_still_overrides_on_its_own(self):
+        hum = Path(tempfile.gettempdir()) / "hum_only"
+        s = self.settings_with(DATA_ROOT=str(Path(tempfile.gettempdir()) / "elsewhere"), HUM_DATA_DIR=str(hum))
+        self.assertEqual(s["HUM_DATA_DIR"], hum)
 
 
 @override_settings(ROOT_URLCONF="features.practice_hub.feedback_api.urls", MIDDLEWARE=[])

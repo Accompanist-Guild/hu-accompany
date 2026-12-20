@@ -10,7 +10,7 @@ from django.conf import settings
 
 
 def data_dir() -> Path:
-    return Path(getattr(settings, "HUM_DATA_DIR", settings.BASE_DIR / "hum_data"))
+    return Path(settings.HUM_DATA_DIR)
 
 
 def upload_dir() -> Path:

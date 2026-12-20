@@ -37,8 +37,10 @@ from features.hum_to_song.engine.audio.intake import MelodyResult, transcribe_to
 
 HUM_ROOT = Path(__file__).resolve().parents[2]  # features/hum_to_song
 BACKEND_ROOT = HUM_ROOT.parents[1]
+# The same data folder the server uses (DATA_ROOT, default the repo's Datas/), read without Django.
 # Outside storage/, which the server serves publicly (hum_to_song/paths.py passes its own folder anyway).
-DEFAULT_RUNS_DIR = BACKEND_ROOT / "hum_data" / "runs"
+DATA_ROOT = Path(os.environ.get("DATA_ROOT", BACKEND_ROOT.parent / "Datas"))
+DEFAULT_RUNS_DIR = DATA_ROOT / "hum_data" / "runs"
 LOG_NAME = "run.json"
 HUM_INDEX = ".by_hum"  # in the runs folder: <sha256 of a hum> -> the run holding its melody
 MELODY_MIDI = "melody_clean.mid"

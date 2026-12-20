@@ -25,12 +25,10 @@ build/
 backend-web/.env
 __pycache__/
 *.py[cod]
-# Backend/storage/
-# Backend/db.sqlite3/
-
-Backend/services/music_src/mxl/
-Backend/services/music_src/PDMX
-Backend/services/music_src/mxl_cache/
+# The full PDMX download, next to the catalog it was built from (regenerable, too large for git)
+Datas/score_catalog/mxl/
+Datas/score_catalog/PDMX
+Datas/score_catalog/mxl_cache/
 
 # ==========================================
 # 4. IDEs and System Dotfiles (The "dot files")
@@ -107,12 +105,13 @@ app.*.map.json
 .aider*
 
 # Score MusicXML extracted by `manage.py import_pdmx` (regenerable from PDMX)
-Backend/storage/musicxml/
+Datas/storage/musicxml/
 # PDMX score archive (shared locally, too large for git)
 Backend/mxl.tar
+Datas/mxl.tar
 
 # Hummed recordings and songs made from them (see Backend/features/hum_to_song/paths.py): users' own audio
-Backend/hum_data/
+Datas/hum_data/
 # Soundfonts used to render songs (large; copy them in by hand, see Backend/features/hum_to_song/README.md)
 *.sf2
 Backend/.wrangler/
@@ -132,6 +131,7 @@ website/dist/
 user-accounts-storage.md
 
 # Local user-table backups (contain password hashes)
-Backend/backups/
+Datas/backups/
 
-ignoredfilestransfer/
+# The shared zip of git-ignored files, passed around by hand
+Datas/shared_ignored_files/

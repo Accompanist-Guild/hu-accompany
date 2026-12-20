@@ -29,6 +29,7 @@ COPY . .
 # instead of running open. The hum feature keeps its working files under HUM_DATA_DIR, which on
 # Cloud Run is memory-backed, so deployment/gunicorn.conf.py also sweeps old ones out.
 ENV DJANGO_ENV=production \
+    DATA_ROOT=/app/data \
     HUM_DATA_DIR=/tmp/hum_data \
     RUNS_DIR=/tmp/hum_data/runs \
     PORT=8080 \

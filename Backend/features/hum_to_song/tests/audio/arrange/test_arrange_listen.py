@@ -9,7 +9,7 @@
                                   (default: the style's own orchestra)
     VARIATION=3 ...               which instruments within the ensemble (default: 0)
 
-The files stay in Backend/hum_data/runs/<run_id>/ afterwards, and the test prints their paths.
+The files stay in Datas/hum_data/runs/<run_id>/ afterwards, and the test prints their paths.
 """
 
 import os

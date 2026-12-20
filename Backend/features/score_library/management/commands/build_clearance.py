@@ -24,7 +24,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from features.score_library import clearance
 
-DEFAULT_CSV = settings.BASE_DIR / "services" / "music_src" / "PDMX.csv"
+DEFAULT_CSV = settings.SCORE_CATALOG_DIR / "PDMX.csv"
 REQUIRED_COLUMNS = ("mxl", "composer_name", "license", "license_conflict", "is_original", "rating", "subset:deduplicated")
 UNRECOGNISED_TO_LIST = 200
 

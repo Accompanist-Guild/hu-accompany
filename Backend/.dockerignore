@@ -7,12 +7,7 @@ mxl.tar
 .env.*
 !.env.example
 db.sqlite3
-hum_data/
-storage/
-enhanced_pdfs/
-
-# The local PDMX catalog (pdmx.db, 71 MB): not shipped in the image
-services/
+# Data lives outside Backend/, in the repo's Datas/ folder, so none of it reaches the image.
 
 # Notes that aren't part of the running server
 *.md

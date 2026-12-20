@@ -4,7 +4,7 @@ from django.views.static import serve
 
 
 def storage(request, path):
-    """Serves files under Backend/storage/ by URL, for local development only.
+    """Serves files under STORAGE_ROOT (Datas/storage/) by URL, for local development only.
 
     It has no per-file access check, and storage/ holds feedback files, so on a
     server that is open to the internet it must not answer. `DEBUG` is False
@@ -13,4 +13,4 @@ def storage(request, path):
     """
     if not settings.DEBUG:
         raise Http404("storage is not served")
-    return serve(request, path, document_root=settings.BASE_DIR / "storage")
+    return serve(request, path, document_root=settings.STORAGE_ROOT)

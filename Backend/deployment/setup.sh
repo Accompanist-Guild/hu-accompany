@@ -236,7 +236,7 @@ stage_data() {
   RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare \
   RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
   RCLONE_CONFIG_R2_ENDPOINT="https://${account}.r2.cloudflarestorage.com" \
-    rclone sync Backend/storage/musicxml "r2:${R2_BUCKET}/musicxml" --exclude import_report.json --progress
+    rclone sync Datas/storage/musicxml "r2:${R2_BUCKET}/musicxml" --exclude import_report.json --progress
 }
 
 stage_deploy() {

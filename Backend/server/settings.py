@@ -41,17 +41,25 @@ INSTALLED_APPS = [
     "features.hum_to_song",
 ]
 
+# Every data file the server reads or writes lives under DATA_ROOT: the repo's Datas/ folder by
+# default, or wherever the DATA_ROOT environment variable points (the Docker image uses /app/data).
+DATA_ROOT = Path(os.environ.get("DATA_ROOT", BASE_DIR.parent / "Datas"))
+
 # Root directory score files are stored under; the DB stores paths
 # relative to this (e.g. "musicxml/Qm....musicxml").
-STORAGE_ROOT = BASE_DIR / "storage"
+STORAGE_ROOT = DATA_ROOT / "storage"
 
-# Hummed recordings and the songs made from them (hum app). Kept out of STORAGE_ROOT, which
+# The local PDMX score catalog (pdmx.db, and PDMX.csv / mxl/ when the full PDMX download is there),
+# read by `manage.py import_pdmx` and `build_clearance`.
+SCORE_CATALOG_DIR = DATA_ROOT / "score_catalog"
+
+# Hummed recordings and the songs made from them (hum_to_song). Kept out of STORAGE_ROOT, which
 # server/urls.py serves publicly.
-HUM_DATA_DIR = Path(os.environ.get("HUM_DATA_DIR", BASE_DIR / "hum_data"))
+HUM_DATA_DIR = Path(os.environ.get("HUM_DATA_DIR", DATA_ROOT / "hum_data"))
 
 # Where the extracted score MusicXML is fetched from when it is not on this server's disk (Cloud Run has no
 # persistent disk): the public address of a bucket whose musicxml/ folder mirrors STORAGE_ROOT/musicxml.
-# Empty means local disk only. See scores/views.py.
+# Empty means local disk only. See features/score_library/views.py.
 MUSICXML_BASE_URL = os.environ.get("MUSICXML_BASE_URL", "")
 
 # Order matters (server/middleware.py): health check, website header, rate limit, app key, then Django.

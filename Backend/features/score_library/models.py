@@ -5,7 +5,7 @@ class Score(models.Model):
     """One playable piece of sheet music, stored as uncompressed MusicXML.
 
     Rows are created by `manage.py import_pdmx`, which reads the PDMX
-    catalog (services/music_src/pdmx.db) read-only. The XML itself lives on
+    catalog (Datas/score_catalog/pdmx.db) read-only. The XML itself lives on
     disk under STORAGE_ROOT; the row keeps its storage-relative path, the
     same "DB stores paths, not bytes" split the rest of the backend uses.
     """

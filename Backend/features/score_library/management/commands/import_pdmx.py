@@ -24,7 +24,7 @@ from features.score_library import catalog, clearance
 from features.score_library.models import Score
 from features.score_library.musicxml import InvalidMusicXML, inspect, read_musicxml
 
-DEFAULT_CATALOG = settings.BASE_DIR / "services" / "music_src" / "pdmx.db"
+DEFAULT_CATALOG = settings.SCORE_CATALOG_DIR / "pdmx.db"
 OUTPUT_DIR = "musicxml"
 
 

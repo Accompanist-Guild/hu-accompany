@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 
 # Feedback is persisted under STORAGE_ROOT/feedback (see
 # feedback_generator/store.py), so tests point STORAGE_ROOT at a temp
-# directory rather than writing into the real Backend/storage tree.
+# directory rather than writing into the real Datas/storage tree.
 class FeedbackViewTestCase(TestCase):
     valid_body = {
         "phrase": 1,

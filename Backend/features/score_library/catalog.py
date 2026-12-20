@@ -1,4 +1,4 @@
-"""Read-only access to the PDMX catalog (services/music_src/pdmx.db).
+"""Read-only access to the PDMX catalog (Datas/score_catalog/pdmx.db, settings.SCORE_CATALOG_DIR).
 
 The catalog was built separately and is never written to from here: it is
 opened with SQLite's read-only URI mode, and every clean-up below happens

@@ -11,7 +11,7 @@
   4. Run 1's saved render with only new effects (a re-run from "effects").
   5. A forced effects failure, to show the fallback: final.wav is the plain render.
 
-Every run is a folder under RUNS_DIR (default Backend/hum_data/runs); the last lines list what to
+Every run is a folder under RUNS_DIR (default Datas/hum_data/runs); the last lines list what to
 listen to.
 """
 
