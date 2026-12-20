@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hu_accomponist/features/guides/guideline_editor_page.dart';
 import 'package:hu_accomponist/features/guides/guides_page.dart';
 import 'package:hu_accomponist/features/onboarding/onboarding_store.dart';
-import 'package:hu_accomponist/features/practice/Phrase_Feedback_Pill.dart';
 import 'package:hu_accomponist/features/practice/how_to_play_card.dart';
 import 'package:hu_accomponist/features/practice/score_practice_widgets.dart';
 import 'package:hu_accomponist/features/practice/session_summary_panel.dart';
@@ -216,23 +215,6 @@ void main() {
   });
 
   group('player side', () {
-    testWidgets('the pill marks a guideline finding as a style guideline', (
-      tester,
-    ) async {
-      await pumpPage(
-        tester,
-        PhraseFeedbackPill(
-          report: reportWith([guidelineFinding]),
-          onDismiss: () {},
-        ),
-      );
-      expect(find.text('Guideline · Baroque: detached touch'), findsOneWidget);
-      expect(find.text('Detach the notes more.'), findsOneWidget);
-      expect(find.text('Lift between notes.'), findsOneWidget);
-      // The guideline score is not shown as a dimension.
-      expect(find.textContaining('Guidelines 0'), findsNothing);
-    });
-
     testWidgets('the how-to-play card reads, expands and closes', (
       tester,
     ) async {

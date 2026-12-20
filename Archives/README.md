@@ -23,3 +23,17 @@ Each entry is named `<Feature>-<day>_<month>_<year>`, the date being the day it 
 The archived Python code needs packages that are no longer in `Backend/requirements-prod.txt`
 (oemer, opencv, pyvips, pytesseract, pdfplumber, PyMuPDF, SQLAlchemy). `Backend/requirements.txt`
 still lists them for anyone who wants to run it again.
+
+## Frontend
+
+None of these files is imported by anything reachable from the app's `lib/main.dart`.
+
+| Entry | What it was | Why it was archived |
+|---|---|---|
+| `NoteBurst-19_12_2026` | `Music_Note_Burst_Layer.dart` and `Note_Burst_Controller.dart`: music notes bursting out of the recorder button | Not used by any screen |
+| `PhraseFeedbackPill-19_12_2026` | `Phrase_Feedback_Pill.dart` and `phrase_feedback_overlay.dart`: the floating card that showed one phrase's feedback; plus its widget test, taken out of `test/guidelines_test.dart` | Replaced by the phrase strip and session summary in the practice screen |
+| `DeskPracticeControls-19_12_2026` | `Desk_Practice_Controls.dart`: a wooden-desk practice background and controls | Not used by any screen |
+| `LiquidGlass-19_12_2026` | `LiquidGlass.dart`: an in-house glass effect widget | The recorder button uses the `liquid_glass_easy` package directly |
+| `StaleRustTemplate-19_12_2026` | `src/rust/api/simple.dart`: a flutter_rust_bridge 2.12 template file | Nothing imports it; the bridge in use is 2.13 (`src/rust/api.dart`) |
+| `EmptyLibraryState-19_12_2026` | `Music_Library_PageState.dart`: an empty file | The state class lives in `Music_Library_Page.dart` |
+| `StrayFiles-19_12_2026` | `claude vinyl.jpg`, `larp-larping.png`, `Osmd_viewer.HTML` (was ` Osmd_viewer.HTML` with a leading space) from `lib/`, and `.flutter-plugins-dependencies 2` | Not referenced and not app assets. The live score viewer is `Frontend/app/assets/osmd/osmd_viewer.html` |
