@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the backend image in Google Cloud Build and deploys it to Cloud Run.
-# Read deployment/README.md first: it lists what must exist before this runs (project, billing,
+# Read Documentation/deployment.md first: it lists what must exist before this runs (project, billing,
 # secrets, database, object storage).
 #
 #   PROJECT=my-project POSTGRES_HOST=ep-xyz.neon.tech POSTGRES_DB=music_catalog POSTGRES_USER=app \
@@ -37,7 +37,7 @@ echo "== 2. Build (Cloud Build builds linux/amd64, which is what Cloud Run runs)
 run gcloud builds submit "$BACKEND_DIR" --tag "$IMAGE" --project "$PROJECT"
 
 # At most one instance, and none while nobody is using the app: the hum feature keeps state in the process, so it must
-# never be two copies (see deployment/README.md), but an idle copy is not worth paying for. 1 CPU / 2 GiB is billed only
+# never be two copies (see Documentation/deployment.md), but an idle copy is not worth paying for. 1 CPU / 2 GiB is billed only
 # while a request is being handled (--cpu-throttling), so a quiet month costs nothing.
 # The first deploy doesn't know the service's address yet, so ALLOWED_HOSTS gets a placeholder that
 # step 4 replaces. /healthz answers regardless of Host, so the service still starts.

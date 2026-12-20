@@ -5,16 +5,16 @@ instrument, and get feedback on each phrase.
 
 It talks to two other parts of the project:
 
-- **`native_ffi/`** (Rust): listens to the microphone and detects notes.
-  See `native_ffi/README.md`.
-- **`backend/`** (Django): IMSLP search and PDF download, the quiz, and the
-  feedback judge.
+- **`Setup/Engine/native_ffi/`** (Rust): listens to the microphone and detects notes.
+  See `Documentation/engine.md`.
+- **`Backend/`** (Django): the score library, the quiz, hum-to-song, accounts and
+  the feedback judge. See `Documentation/backend.md`.
 
 ## Running it
 
 1. Start the backend:
    ```sh
-   cd backend
+   cd Backend
    docker compose up -d
    export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix vips)/lib:$DYLD_FALLBACK_LIBRARY_PATH"
    python3 manage.py runserver 0.0.0.0:8000
@@ -23,7 +23,7 @@ It talks to two other parts of the project:
    to type in an IP address.
 2. Run the app:
    ```sh
-   cd frontend
+   cd Frontend/app
    flutter devices                    # lists simulators and connected phones
    flutter run -d "iPhone Air"        # a simulator
    flutter run -d Kelvin              # a real phone, matched by the start of its name
@@ -263,7 +263,7 @@ The app logs with a `[Diagnostics]` prefix. The useful lines:
 
 | Line | Meaning |
 |---|---|
-| `rust: bridge initialized` | Rust loaded. `bridge unavailable` means the bindings and the library don't match (rebuild, see `native_ffi/README.md`). |
+| `rust: bridge initialized` | Rust loaded. `bridge unavailable` means the bindings and the library don't match (rebuild, see `Documentation/engine.md`). |
 | `audio: native capture bridge connected` | The mic functions were found. |
 | `rust: loaded "C major scale" (16 notes)` | Rust knows what to listen for. |
 | `phrase N detected by Rust` | A batch arrived from Rust. |
@@ -285,13 +285,32 @@ The app logs with a `[Diagnostics]` prefix. The useful lines:
 ## Not done yet
 
 - Reading scores from PDFs (OMR) doesn't work and is out of scope for now: the
-  priority is MusicXML scores (see `CHANGES.md`).
+  priority is MusicXML scores (see `Documentation/changelog.md`).
 - macOS builds don't include the Rust engine, so real-instrument practice
   feedback is off on the Mac app. The iPhone build has it.
 - PDF scores can't be recorded until `/api/score/process` works.
 - Playing along takes the first instrument of a score with several.
 - After a pause, or when a passage repeats one pitch fast, a few notes can
   turn red that were played (see "Following the player" in
-  `native_ffi/README.md`).
+  `Documentation/engine.md`).
 - macOS builds don't include the Rust engine.
-- The quiz needs one line added to `backend/api/urls.py` (see `CHANGES.md`).
+- The quiz needs one line added to `Backend/features/practice_hub/feedback_api/urls.py` (see `Documentation/changelog.md`).
+
+## The website
+
+`Frontend/website/` is the public site, served from Cloudflare (Workers static assets,
+`wrangler.jsonc`). Its play-along demo reuses the app's own parts, so the site isn't kept in step by hand:
+
+- `viewer/` is the app's score page (`Frontend/app/assets/osmd/`), copied in by `build.sh`.
+- `engine/` is the Rust note detector built for the browser (`Setup/Engine/web_engine/build.sh`, which
+  needs Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen`). It is slow to build, so it is only
+  rebuilt when missing or with `build.sh --engine`.
+- `js/judge.js` is a line-for-line port of the app's note judging (`score_timeline.dart`,
+  `live_judge.dart`); change them together. Its tests: `node --test Frontend/website/js/`.
+
+```sh
+Frontend/website/build.sh     # assemble viewer/, engine/ and licenses.html (bash)
+Frontend/website/deploy.sh    # build, test, then `wrangler deploy`
+```
+
+`viewer/`, `engine/`, `licenses.html` and `dist/` are build output and git-ignored.

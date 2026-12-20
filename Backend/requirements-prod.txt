@@ -10,7 +10,7 @@
 #   pip install -r requirements-prod.txt
 #   pip install --no-deps basic-pitch
 #
-# System packages needed besides these: fluidsynth and a General MIDI soundfont (see hum/README.md).
+# System packages needed besides these: fluidsynth and a General MIDI soundfont (see Documentation/backend_features/hum_to_song.md).
 #
 # Unpinned for now. Once the Docker image builds, freeze the working set into a lock file.
 

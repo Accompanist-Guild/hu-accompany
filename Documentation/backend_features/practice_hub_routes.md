@@ -1,6 +1,6 @@
 # API Routes
 
-Root URLconf: `backend/server/urls.py`, which includes `api.urls`,
+Root URLconf: `Backend/server/urls.py`, which includes `api.urls`,
 `scores.urls`, `guidelines.urls`, `hum.urls` and `User_accounts.urls`.
 Bodies are JSON; POST views are CSRF-exempt. In production every request
 also needs the `X-App-Key` header (`server/middleware.py`).
@@ -105,7 +105,7 @@ flow). Returns the existing file immediately if already downloaded.
 **Errors:** 400 missing score_id / invalid IMSLP URL, 502 browser/download failure, 503 IMSLP subscription-gated, 500 file save failure.
 
 ## POST `/api/score/process`
-Convert a stored score PDF into a notes JSON using `backend/processor`
+Convert a stored score PDF into a notes JSON using `Backend/processor`
 (a hand-built, non-ML OMR heuristic), optionally with a debug PDF
 showing every detected note circled and pitch-labeled on the original
 score.
@@ -115,7 +115,7 @@ score.
 **Errors:** 400 missing file_path / invalid JSON, 404 file not found, 500 processing error.
 
 ## POST `/api/score/process-omr`
-Convert a stored score PDF into notes JSON using `backend/practice_hub/pdf_processor`
+Convert a stored score PDF into notes JSON using `Backend/features/practice_hub/pdf_processor`
 (the oemer ML-based OMR pipeline): splits the PDF into per-page PNGs,
 runs OMR to MusicXML with a debug PNG per page (every detected
 notehead/clef/barline/etc. boxed and labeled), then parses timed note
@@ -140,4 +140,4 @@ events. All output files are written next to the source PDF in storage.
 
 Note: this and `/api/score/process` are two independent OMR pipelines
 (ML-based vs. heuristic-based) kept side by side in the codebase — see
-`backend/practice_hub/pdf_processor/README.md` and `backend/processor/processor.py`.
+`Backend/features/practice_hub/pdf_processor/README.md` and `Backend/processor/processor.py`.

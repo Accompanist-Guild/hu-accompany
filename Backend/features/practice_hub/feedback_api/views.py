@@ -65,7 +65,7 @@ def phrase_feedback_view(request):
     both its rating and its wording (feedback_generator/judges/); the
     orchestrator only wires them together. "dynamics" and "pedaling" score
     null because nothing upstream carries loudness or pedal data — see
-    feedback_generator/README.md.
+    Documentation/backend_features/practice_hub_feedback_generator.md.
 
     Each phrase is written to
     storage/feedback/<date>-<piece>/Phase1/Phrase<n>.json

@@ -1,6 +1,6 @@
 # App Store listing (draft)
 
-What to paste into App Store Connect for the first release (no accounts, no Talk mode). Written in the website's voice; edit freely. The limits are Apple's, and `python3 docs/app-store/check_listing.py` checks the lengths.
+What to paste into App Store Connect for the first release (no accounts, no Talk mode). Written in the website's voice; edit freely. The limits are Apple's, and `python3 Documentation/app_store/check_listing.py` checks the lengths.
 
 ## App Information
 
@@ -11,7 +11,7 @@ What to paste into App Store Connect for the first release (no accounts, no Talk
 | Bundle ID | app.accompanist |
 | Primary category | Music |
 | Secondary category | Education |
-| Content Rights | Contains third-party content (public-domain scores from PDMX, CC BY 4.0); you have the rights. Keep `backend/scores/clearance/clearance_report.json` as evidence. |
+| Content Rights | Contains third-party content (public-domain scores from PDMX, CC BY 4.0); you have the rights. Keep `Backend/features/score_library/clearance/clearance_report.json` as evidence. |
 | Copyright | © 2026 *(your legal name, the same as `LEGAL_PUBLISHER`)* |
 | Price | Free |
 

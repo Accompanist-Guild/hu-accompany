@@ -1,7 +1,7 @@
 """Routes for the quiz package.
 
 Mirrors api/urls.py's flat `path(...)` style. Include it from the project's
-existing url conf with one line -- see quiz/README.md.
+existing url conf with one line -- see Documentation/backend_features/music_quiz.md.
 """
 
 from django.urls import path

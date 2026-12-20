@@ -6,7 +6,7 @@ import 'package:hu_accomponist/integrations/hum/hum_models.dart';
 import 'package:hu_accomponist/integrations/hum/song_project.dart';
 import 'package:hu_accomponist/integrations/server/api_client.dart';
 
-/// The hum feature's calls to the backend (Backend/features/hum_to_song/README.md).
+/// The hum feature's calls to the backend (Documentation/backend_features/hum_to_song.md).
 ///
 /// An interface so the controller can be tested without a server.
 abstract class HumRepository {

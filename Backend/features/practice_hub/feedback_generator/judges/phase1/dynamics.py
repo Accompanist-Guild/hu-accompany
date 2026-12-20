@@ -24,7 +24,7 @@ phrase scores on evenness alone. None when no matched note carries a volume
 (an older client), so dynamics drops out of the overall instead of counting
 as perfect.
 
-Known limit (rust_samples/README.md): in legato, a soft note right after a
+Known limit (Archives/Backend/RustSamples-19_12_2026/README.md): in legato, a soft note right after a
 loud one can read high from the previous note's ring-out. So a note is never
 flagged as too loud when the event before it was louder still -- that
 louder event is the one that gets flagged.

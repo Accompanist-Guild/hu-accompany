@@ -1,4 +1,4 @@
-"""Checks the App Store listing in listing.md against Apple's length limits. Run: python3 docs/app-store/check_listing.py"""
+"""Checks the App Store listing in listing.md against Apple's length limits. Run: python3 Documentation/app_store/check_listing.py"""
 
 import pathlib
 import re

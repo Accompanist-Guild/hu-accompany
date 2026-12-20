@@ -18,7 +18,7 @@ The name must match a listed composer exactly (after tidying case, accents, punc
 losing a legitimate score costs little, letting a copyrighted one through can cost a lot.
 
 This is a screen, not legal advice or a guarantee. A recognised name can still be attached to the wrong piece, and
-an uploader's own-composition claim cannot be checked. See docs/app-store/legal-and-shipping.md.
+an uploader's own-composition claim cannot be checked. See Documentation/app_store/legal-and-shipping.md.
 """
 
 import re

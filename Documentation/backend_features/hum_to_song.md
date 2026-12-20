@@ -15,7 +15,7 @@ typing or saying what they want ("softer drums", "make it jazz", "a different ch
 | `band.py` | The band engine as the views use it (where its files live, the notes graph). |
 | `chat/` | The chat: Gemini turns words into edits (`commands.py`, `interpreter.py`), `executor.py` applies them to the song project, `turn.py` runs a whole turn. |
 | `page_settings.py` | The app's song settings, translated for the epic engine. |
-| `paths.py` | Where hums and songs are kept (`backend/hum_data/`, never served by URL). |
+| `paths.py` | Where hums and songs are kept (`Datas/hum_data/`, never served by URL). |
 | `engine/audio/intake/` | Hum to notes: cleans the WAV and finds notes, tempo, key and tuning. |
 | `engine/audio/arrange/`, `pipeline.py` | The **epic** engine: a full ensemble arranged around the tune. |
 | `engine/accompanist/`, `engine/talk/song.py` | The **simple** engine: chords and a style around the tune. |
@@ -33,7 +33,7 @@ and `paths.py` know about Django.
 3. A General MIDI soundfont at `hum/engine/accompanist/soundfonts/FluidR3_GM.sf2` (148 MB, so it is
    git-ignored; copy it in by hand, or set `ECKO_SOUNDFONT`). Without it songs still render, but with
    the small retro Homebrew soundfont and they won't sound like instruments.
-4. For the chat, put `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` in `backend/.env` (see
+4. For the chat, put `GEMINI_API_KEY` and `ELEVENLABS_API_KEY` in `Backend/.env` (see
    `.env.example`). Without them everything else works; chat replies say which key is missing, and
    without a working ElevenLabs key the app answers in text only.
 

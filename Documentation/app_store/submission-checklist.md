@@ -2,7 +2,7 @@
 
 The full ordered list of what you do yourself, including the legal questions and the copyright screen of the score library, is in [`legal-and-shipping.md`](legal-and-shipping.md). This file is the App Store Connect reference.
 
-What to enter in App Store Connect, what to answer, and what App Review will look for. The pages and the privacy manifest are built; this lists the rest. It assumes the backend is deployed (see `backend/deploy/README.md`) and that the Apple Developer account exists.
+What to enter in App Store Connect, what to answer, and what App Review will look for. The pages and the privacy manifest are built; this lists the rest. It assumes the backend is deployed (see `Documentation/deployment.md`) and that the Apple Developer account exists.
 
 ## 1. The addresses Apple asks for
 
@@ -37,7 +37,7 @@ The server shows the support address on the pages, so it must match: set `SUPPOR
 
 ## 2. App Privacy answers ("nutrition label")
 
-Declare these for the app as released (accounts on, no Talk mode). They match `frontend/ios/Runner/PrivacyInfo.xcprivacy` (pinned by `frontend/test/privacy_manifest_test.dart`) and the public Privacy Policy; if one changes, change all three.
+Declare these for the app as released (accounts on, no Talk mode). They match `Frontend/app/ios/Runner/PrivacyInfo.xcprivacy` (pinned by `Frontend/app/test/privacy_manifest_test.dart`) and the public Privacy Policy; if one changes, change all three.
 
 | Data type | Collected | Linked to the person | Used to track | Purpose |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ A build with accounts off (`LOGIN_REQUIRED=false`) drops the three account rows,
 
 Judgement calls to confirm yourself, because Apple's wording is not always clear:
 
-- **IP addresses (changed after checking Apple's text).** Apple says data sent to a server and "not retained" need not be declared, but "if you collect and store IP address" you declare it by how you use it, such as diagnostics. Cloud Run's request log keeps the client IP, so it is declared as Other Diagnostic Data (not linked, not tracking). The manifest has the same entry and `frontend/test/privacy_manifest_test.dart` pins the list. Confirm the log retention in your Google Cloud project's Logging settings.
+- **IP addresses (changed after checking Apple's text).** Apple says data sent to a server and "not retained" need not be declared, but "if you collect and store IP address" you declare it by how you use it, such as diagnostics. Cloud Run's request log keeps the client IP, so it is declared as Other Diagnostic Data (not linked, not tracking). The manifest has the same entry and `Frontend/app/test/privacy_manifest_test.dart` pins the list. Confirm the log retention in your Google Cloud project's Logging settings.
 - **Search text and quiz topics** go to the server but are not kept, so they are not declared.
 - **Third parties.** Audio goes to ElevenLabs and Talk mode text to Google Gemini. That is already covered by the Audio Data and Other User Content rows above; Apple counts partners' collection too.
 
@@ -88,7 +88,7 @@ The app asks for sign-in, so tick **Sign-in required** in App Store Connect > Ap
 
 - [ ] Backend deployed; `/healthz`, `/privacy`, `/terms`, `/support` open in a browser on your phone.
 - [ ] Built with `SERVER_URL` and `APP_KEY` above.
-- [ ] Open the pages and read them once, as a user would. They state what the app really does today; if you add a feature that sends data somewhere new, update `backend/legal/privacy.html`, `PrivacyInfo.xcprivacy` and section 2, and bump `EFFECTIVE_DATE` in `backend/server/legal.py`.
+- [ ] Open the pages and read them once, as a user would. They state what the app really does today; if you add a feature that sends data somewhere new, update `Backend/server/legal_pages/privacy.html`, `PrivacyInfo.xcprivacy` and section 2, and bump `EFFECTIVE_DATE` in `Backend/server/legal.py`.
 - [ ] In Xcode: Product > Archive > Distribute > Generate Privacy Report. Confirm it lists the manifest.
 - [ ] On a real iPhone: practise a piece, hum a song, open Privacy Policy and Terms from Settings, and check no local-network prompt appears.
 - [ ] Age Rating questionnaire. The app has no user-to-user content, but answer the AI-feature questions honestly (Talk mode uses third-party AI to interpret requests).

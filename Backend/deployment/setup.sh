@@ -10,7 +10,7 @@
 #
 # What no script can do for you: create the Google, Neon and Cloudflare accounts (a card is needed for
 # Google and for Cloudflare R2), approve the three browser logins, and create one R2 API token (a stage
-# prints the link). See deployment/README.md for what each stage does by hand.
+# prints the link). See Documentation/deployment.md for what each stage does by hand.
 #
 # Handy inputs (all optional; anything missing is asked for): PROJECT BILLING_ACCOUNT BUDGET_USD REGION
 #   NEON_NAME R2_BUCKET PDMX_ROOT IMPORT_LIMIT SKIP_DATA=1 INSTALL_TOOLS=1 PYTHON

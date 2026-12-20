@@ -1,6 +1,6 @@
 #!/bin/bash
 # Signs the Mac app with the Developer ID certificate and has Apple notarize it, so it opens with no
-# "Apple could not verify" warning. Used by .github/workflows/release.yml; see docs/releasing.md for where each
+# "Apple could not verify" warning. Used by .github/workflows/release.yml; see Documentation/releasing.md for where each
 # setting comes from.
 #
 #   Setup/release_scripts/sign_macos.sh app <App.app>     sign everything inside it, then the app (hardened runtime)

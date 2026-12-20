@@ -61,7 +61,7 @@ Apple 5.1.1(i): the policy must *"confirm that any third party with whom an app 
 
 **Why it is needed.** PDMX calls itself public domain, but that label is chosen by whoever uploaded each score on MuseScore. Its authors do not verify it, and nothing in their paper addresses arrangements of copyrighted songs. In the real data, game, film and pop music sits in it marked public domain (*Undertale*, Nintendo, Studio Ghibli, Billie Eilish, Coldplay, Disney...). Apple guideline 5.2.1 says an app must come from "the owner or licensee of the IP", so this is an approval risk as well as a legal one.
 
-**The rule** (`backend/scores/clearance.py`). A score is offered only if (1) the uploader's license is `publicdomain` or `cc-zero`, (2) the dataset does **not** flag a `license_conflict`, **and** (3) its composer is in a reviewed list of 242 historic composers (904 recognised spellings of their names) who died in or before **1925** (free under "life + 70" anywhere, and published before 1931 so free in the US too). Everything else is out: "NA", "Traditional", "Anonymous", every modern composer, and look-alikes such as "P.D.Q. Bach".
+**The rule** (`Backend/features/score_library/clearance.py`). A score is offered only if (1) the uploader's license is `publicdomain` or `cc-zero`, (2) the dataset does **not** flag a `license_conflict`, **and** (3) its composer is in a reviewed list of 242 historic composers (904 recognised spellings of their names) who died in or before **1925** (free under "life + 70" anywhere, and published before 1931 so free in the US too). Everything else is out: "NA", "Traditional", "Anonymous", every modern composer, and look-alikes such as "P.D.Q. Bach".
 
 I tried a fourth route, "the uploader says it is their own composition", and **removed it** after auditing it: it let through covers marked "original" (Billie Eilish, Coldplay, *Frozen 2*, The Police and others). The uploader controls that flag, so it cannot clear anything.
 
@@ -76,7 +76,7 @@ I tried a fourth route, "the uploader says it is their own composition", and **r
 
 The top of the library is now Chopin, Mozart, Leclair, Paganini, Debussy, Schubert, Bach and Wagner.
 
-**Commands** (run from `backend/`):
+**Commands** (run from `Backend/`):
 
 ```bash
 python manage.py build_clearance               # rules -> scores/clearance/cleared_mxl.txt + clearance_report.json
@@ -98,7 +98,7 @@ If you already filled the production database or the R2 bucket before this exist
 **When someone complains about a score** (do this promptly; keep the email):
 
 1. Find it: `python manage.py shell -c "from scores.models import Score; print(list(Score.objects.filter(title__icontains='...').values('id','title','composer','pdmx_path','musicxml_path')))"`.
-2. Add its `pdmx_path` to `backend/scores/clearance/blocked_mxl.txt` with a dated comment (who asked, when).
+2. Add its `pdmx_path` to `Backend/features/score_library/clearance/blocked_mxl.txt` with a dated comment (who asked, when).
 3. `python manage.py build_clearance`, commit the new list and blocklist, redeploy.
 4. On the server: `python manage.py prune_uncleared --yes --keys-file removed.txt`; delete the names in that file from the R2 bucket.
 5. Reply to the person. The Terms promise prompt removal.
@@ -125,7 +125,7 @@ If the app will earn money, take advice on incorporating. If not, start as an in
 
 - [ ] Buy a domain you control (optional but recommended; an email at your own domain looks credible and survives changing providers).
 - [ ] Create the **support address** and make sure you read it daily. It is printed on the Privacy Policy, Terms and Support pages. The server will not start in production with a placeholder.
-- [ ] Decide who is "the person responsible for privacy". The policy names the publisher and the support address. Quebec's private-sector privacy Act (s. 3.1) makes the person with the highest authority in the business the person in charge unless they delegate it in writing, and requires that person's **title and contact details to be published on the website**; s. 3.2 requires governance policies to be published in plain language ([statute](https://www.legisquebec.gouv.qc.ca/en/document/cs/p-39.1)). If someone other than you holds that role, change the wording in `backend/legal/privacy.html`.
+- [ ] Decide who is "the person responsible for privacy". The policy names the publisher and the support address. Quebec's private-sector privacy Act (s. 3.1) makes the person with the highest authority in the business the person in charge unless they delegate it in writing, and requires that person's **title and contact details to be published on the website**; s. 3.2 requires governance policies to be published in plain language ([statute](https://www.legisquebec.gouv.qc.ca/en/document/cs/p-39.1)). If someone other than you holds that role, change the wording in `Backend/server/legal_pages/privacy.html`.
 - [ ] Keep a **breach record**. Under federal law (PIPEDA and its Breach of Security Safeguards Regulations) you must record every breach of security safeguards for **24 months** and report breaches with a real risk of significant harm to the Privacy Commissioner and the people affected; the sources I found disagree on whether the 24 months run from the breach or from when you learned of it, so ask your lawyer. A text file with date, what happened and what you did is enough to start.
 
 ### Step 3. Enroll in the Apple Developer Program
@@ -167,7 +167,7 @@ Send them `/privacy`, `/terms`, `/support` and this document. Ask specifically:
 8. Given the providers' **18+ rules** and ElevenLabs' perpetual license (Blockers A and B), what is the safest design for Talk mode, and is a self-declared age check enough?
 9. Do you need the **Quebec governance policy** (s. 3.2) as a separate published document, or does the Privacy Policy cover it?
 
-- [ ] Book it. Update the pages with their changes (edit `backend/legal/*.html`, bump `EFFECTIVE_DATE` in `backend/server/legal.py`, redeploy).
+- [ ] Book it. Update the pages with their changes (edit `Backend/server/legal_pages/*.html`, bump `EFFECTIVE_DATE` in `Backend/server/legal.py`, redeploy).
 
 ### Step 7. Narrow where you launch (strongly recommended)
 
@@ -185,7 +185,7 @@ In App Store Connect, Pricing and Availability, choose the countries. **Start wi
 - [ ] **Third-party notices.** The in-app "Open-source licenses" screen lists Dart and Flutter packages only. The Rust engine's libraries and the bundled pitch model are under licenses (Apache-2.0 and similar) that expect their notices to ship with the app, and the bundled viewer's license is not on that screen. Ask me to add them.
 - [x] **Backend connection**: the app sends `X-App-Key` and uses the fixed `https://` address given as `SERVER_URL`; Release builds strip the three local-network entries from `Info.plist`.
 - [x] **Minimum iOS is 15.0** (Flutter raised it; Apple's page above requires iOS 15 or later from April 2027, so I kept it). Commit the project file when you commit this work.
-- [ ] **Build:** `flutter build ipa` with the three `--dart-define`s from `submission-checklist.md`, then Product, Archive, **Generate Privacy Report** and check it lists the manifest. `C617.1` was checked against Apple's definition ("metadata of files inside the app container"), and the compiled release app imports only `stat`, `lstat`, `fstat` and `fstatat` from Apple's required-reason list, so the manifest's one declaration is complete. `frontend/test/privacy_manifest_test.dart` pins the manifest.
+- [ ] **Build:** `flutter build ipa` with the three `--dart-define`s from `submission-checklist.md`, then Product, Archive, **Generate Privacy Report** and check it lists the manifest. `C617.1` was checked against Apple's definition ("metadata of files inside the app container"), and the compiled release app imports only `stat`, `lstat`, `fstat` and `fstatat` from Apple's required-reason list, so the manifest's one declaration is complete. `Frontend/app/test/privacy_manifest_test.dart` pins the manifest.
 - [ ] **Test on a real iPhone**: sign up, practise, hum, Talk mode (the permission box), log out, delete the account. Then **TestFlight** to yourself.
 
 ### Step 9. Fill in App Store Connect

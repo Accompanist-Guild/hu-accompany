@@ -112,7 +112,7 @@ Datas/mxl.tar
 
 # Hummed recordings and songs made from them (see Backend/features/hum_to_song/paths.py): users' own audio
 Datas/hum_data/
-# Soundfonts used to render songs (large; copy them in by hand, see Backend/features/hum_to_song/README.md)
+# Soundfonts used to render songs (large; copy them in by hand, see Documentation/backend_features/hum_to_song.md)
 *.sf2
 Backend/.wrangler/
 

@@ -1,7 +1,7 @@
 # User_accounts: sign in, sign out, export and delete
 
 Email-and-password accounts for the app, on Django's own `User` model. Mounted at `/api/auth/`
-(see `urls.py`); the Flutter side is `frontend/lib/integrations/auth/`.
+(see `urls.py`); the Flutter side is `Frontend/app/lib/integrations/auth/`.
 
 | Route | Does |
 | --- | --- |

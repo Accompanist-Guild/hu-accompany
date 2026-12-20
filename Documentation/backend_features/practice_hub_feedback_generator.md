@@ -1,7 +1,7 @@
 Feedback generation, in two phases: phase 1 judges one phrase at a time,
 phase 2 summarizes the whole session.
 
-Run everything from `backend/` with `DYLD_LIBRARY_PATH=/opt/homebrew/lib`
+Run everything from `Backend/` with `DYLD_LIBRARY_PATH=/opt/homebrew/lib`
 (libvips isn't on the default linker path on macOS).
 
 ## 1. Layout
@@ -121,7 +121,7 @@ python manage.py test practice_hub.feedback_generator.tests api.tests -v 2
 ```
 
 - 77 tests, no server needed.
-- Writes nothing into `backend/storage/` — `STORAGE_ROOT` points at a temp dir.
+- Writes nothing into `Datas/storage/` — `STORAGE_ROOT` points at a temp dir.
 
 ## 4. Debug test to storage
 
@@ -130,7 +130,7 @@ python manage.py runserver 0.0.0.0:8000
 ```
 
 Phase 1 — POST one phrase (the same request the app sends,
-`frontend/lib/Send_Strings_2Server.dart`):
+`Frontend/app/lib/Send_Strings_2Server.dart`):
 
 ```
 curl -s -X POST http://127.0.0.1:8000/api/feedback/phrase \
@@ -176,7 +176,7 @@ curl -s -X POST http://127.0.0.1:8000/api/feedback/summary \
   problems, what went well, one-line summary), `Phase2/Era.json` and
   `Phase2/Guidelines.json` (authored-guideline adherence, §6).
 - 404 if the session has no phase-1 phrases yet.
-- `backend/storage/` is **not** gitignored — clean up with
+- `Datas/storage/` is **not** gitignored — clean up with
   `rm -r storage/feedback`.
 
 ## 5. `judges/phase2/era.py` status
@@ -203,7 +203,7 @@ for d in [1722, '1810', 'ca. 1785', '1830s', '1802-1804', '18th century', None, 
 ## 6. Authored guidelines (`guidelines/`)
 
 Admins and verified contributors write guidelines in the app's Guides tab
-(Django app `backend/guidelines`). Each guideline is "how to play" text
+(Django app `Backend/guidelines`). Each guideline is "how to play" text
 attached to tags (`baroque`, `j-s-bach`, `fugue`) and may carry rubrics:
 measurable rules checked on every phrase **in addition to** the built-in
 judges. They never change `overall`.
@@ -227,7 +227,7 @@ judges. They never change `overall`.
 - **Phase 2:**
   - `judges/phase2/guidelines.py` writes `Phase2/Guidelines.json` with `{guidelines: [{id, version, title, phrases_checked}], rubrics: [{..., phrases_checked, phrases_failed, worst_bars, suggestion}], feedback: [...]}`.
   - The summarizer leaves guideline findings out of `Summary.json`'s top problems.
-- Rubric text is parsed by `backend/guidelines/parsing/` (a keyword vocabulary in `vocab.py`, behind a `RubricTranslator` interface).
+- Rubric text is parsed by `Backend/features/practice_hub/guidelines/parsing/` (a keyword vocabulary in `vocab.py`, behind a `RubricTranslator` interface).
 
 Tests:
 `python manage.py test practice_hub.feedback_generator.guidelines.tests guidelines`.

@@ -2,7 +2,7 @@ Per-bar pixel boxes for a rendered page, so a finding can be highlighted
 where it happened on the score instead of naming a bar number the player
 then hunts for.
 
-Run everything from `backend/` with `DYLD_LIBRARY_PATH=/opt/homebrew/lib`
+Run everything from `Backend/` with `DYLD_LIBRARY_PATH=/opt/homebrew/lib`
 (libvips isn't on the default linker path on macOS).
 
 ## 1. Layout
@@ -42,7 +42,7 @@ python manage.py test practice_hub.feedback_generator.bar_boxes.tests -v 2
 
 ## 4. Live API test
 
-Start Django from `backend/`:
+Start Django from `Backend/`:
 
 ```
 DYLD_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python manage.py runserver 127.0.0.1:8000

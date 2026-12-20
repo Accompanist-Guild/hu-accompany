@@ -42,7 +42,7 @@ python-dotenv
 requests
 zeroconf
 
-# PDF -> image extraction (image_processor phase1_prepare, scripts/pdf_processor.py)
+# PDF -> image extraction (image_processor phase1_prepare, Archives/Backend/OldScripts-19_12_2026/pdf_processor.py)
 PyMuPDF
 # image_enhancer/enhancer_script.py's scan cleanup. Needs the libvips system
 # library too (not pip-installable): `brew install vips` on macOS,
@@ -64,7 +64,7 @@ opencv-python-headless==4.11.0.86
 opencv-python==4.11.0.86
 numpy
 
-# Optical music recognition pipeline (image_processor phase2_detect, scripts/pdf_processor.py)
+# Optical music recognition pipeline (image_processor phase2_detect, Archives/Backend/OldScripts-19_12_2026/pdf_processor.py)
 oemer
 music21
 

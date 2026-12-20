@@ -3,7 +3,7 @@
 ONE worker process, several threads, on purpose. The hum feature keeps some state in the
 process's memory (spoken replies, caches) and its files on this container's disk, so every
 request must reach the same process. That is also why the Cloud Run service runs exactly one
-instance (see deployment/README.md). More concurrency comes from threads, not workers.
+instance (see Documentation/deployment.md). More concurrency comes from threads, not workers.
 """
 
 import os

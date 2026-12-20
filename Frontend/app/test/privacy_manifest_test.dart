@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Apple rejects uploads whose privacy manifest disagrees with the code, and the App Privacy answers in App Store
 /// Connect must say the same thing. These tests pin down what the manifest declares, so a change is deliberate.
-/// The same list is in docs/app-store/submission-checklist.md, section 2.
+/// The same list is in Documentation/app_store/submission-checklist.md, section 2.
 void main() {
   final manifest = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
 

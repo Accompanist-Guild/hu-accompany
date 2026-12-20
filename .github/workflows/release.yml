@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish a GitHub Release with the macOS and Windows apps attached. See docs/releasing.md.
+# Push a tag like v0.1.0 to publish a GitHub Release with the macOS and Windows apps attached. See Documentation/releasing.md.
 # "Run workflow" (manual) builds the same things but only keeps them as downloads on the run page, so you can try
 # the pipeline without publishing anything.
 #
@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      # Developer ID signing and notarizing (Setup/release_scripts/sign_macos.sh; docs/releasing.md says where each comes from).
+      # Developer ID signing and notarizing (Setup/release_scripts/sign_macos.sh; Documentation/releasing.md says where each comes from).
       # Without them the app is built unsigned, as before, and macOS warns whoever opens it.
       MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
       MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}

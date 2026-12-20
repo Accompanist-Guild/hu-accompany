@@ -1,7 +1,7 @@
 """Pedaling judge -- not implemented yet.
 
 Graphical pedal-marking detection doesn't exist anywhere in the pipeline yet
-(see pdf_processor/README.md's "Known limitations"), and no user note
+(see Archives/Backend/PdfProcessor-19_12_2026/README.md's "Known limitations"), and no user note
 carries a pedal event, so there is nothing to compare. Returns no findings
 and a None score, and must not produce any pedal-related rating or feedback
 until both sides of the comparison exist.

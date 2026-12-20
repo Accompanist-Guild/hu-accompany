@@ -1,10 +1,10 @@
 # Creating the accounts and linking them to this project
 
-You create the accounts (they need your identity, a card and your agreement). The repo already has a script that does the rest: `backend/deploy/setup.sh`. This page says what to create, in what order, what to copy out of each one, and where it goes.
+You create the accounts (they need your identity, a card and your agreement). The repo already has a script that does the rest: `Backend/deployment/setup.sh`. This page says what to create, in what order, what to copy out of each one, and where it goes.
 
 > **What I checked and what I did not.** Billing and signup facts below were read from each company's own pages on 2026-10-15 and are linked at the end. **Not verified:** the exact menu names inside each dashboard (they change), Neon's card requirement (the plans page says the Free plan is $0/month and I saw no card mention, but confirm at signup), ElevenLabs' current plan prices, and `setup.sh` itself, which has only been tested against stand-in programs and **has never run against real accounts**. If a step does not match what you see, trust your screen and tell me.
 
-> **Never paste a key into a chat, a commit or a screenshot.** Keys go only into `backend/.env` (git-ignored; I checked) or into the prompts `setup.sh` shows, which hide what you type.
+> **Never paste a key into a chat, a commit or a screenshot.** Keys go only into `Backend/.env` (git-ignored; I checked) or into the prompts `setup.sh` shows, which hide what you type.
 
 ## What you will have at the end
 
@@ -60,7 +60,7 @@ Google's terms say that only access through a Cloud project with an active billi
 3. Import that Cloud project into AI Studio on the **Projects** page, <https://aistudio.google.com/projects> (Google's billing page says you can "create a project and set up billing, or import an existing project"). Then click **Set up billing** next to it. Google's docs say upgrading means linking a billing account and prepaying a minimum of $5 of credit.
 4. Click **Create API key** and choose that project. Copy the key.
 
-**Link it:** put it in `backend/.env` as `GEMINI_API_KEY=...` (Step 8 shows the file). `setup.sh` copies it into Google Secret Manager for you.
+**Link it:** put it in `Backend/.env` as `GEMINI_API_KEY=...` (Step 8 shows the file). `setup.sh` copies it into Google Secret Manager for you.
 
 Do **not** use the key AI Studio makes for you by default for the free-tier project: that one is the unpaid tier.
 
@@ -89,7 +89,7 @@ Do **not** use the key AI Studio makes for you by default for the free-tier proj
 2. Choose a **paid plan** before launch. Their pricing page says commercial-use licensing is on "Starter+" plans (it says so next to the music product; read the plan's terms to confirm it covers the speech API you use). Read these two things first, because they change what you tell users: **their Terms require users to be 18 or older**, and they may keep and reuse voice recordings (see "Read this first" in `legal-and-shipping.md`).
 3. Open your profile menu, find **API Keys** (it is in the account or developer settings; the location moves), create a key and copy it.
 
-**Link it:** put it in `backend/.env` as `ELEVENLABS_API_KEY=...`.
+**Link it:** put it in `Backend/.env` as `ELEVENLABS_API_KEY=...`.
 
 ## Step 7. Apple Developer Program
 
@@ -97,7 +97,7 @@ Do **not** use the key AI Studio makes for you by default for the free-tier proj
 2. Start enrollment as an **Individual** (it is simplest, and the seller name shown on the App Store is your legal name; see Step 1 of `legal-and-shipping.md`). Pay the **US$99 per year** fee.
 3. Wait for approval email (can take days).
 
-**Link it:** after approval, in Xcode open `frontend/ios/Runner.xcworkspace`, select the **Runner** target, **Signing & Capabilities**, tick **Automatically manage signing** and choose your team. Set the real **Bundle Identifier** there first (not `com.example...`). The same bundle ID is used when you create the app in App Store Connect.
+**Link it:** after approval, in Xcode open `Frontend/app/ios/Runner.xcworkspace`, select the **Runner** target, **Signing & Capabilities**, tick **Automatically manage signing** and choose your team. Set the real **Bundle Identifier** there first (not `com.example...`). The same bundle ID is used when you create the app in App Store Connect.
 
 ---
 
@@ -105,7 +105,7 @@ Do **not** use the key AI Studio makes for you by default for the free-tier proj
 
 All of this is done from the repo root, in a terminal on your Mac.
 
-1. **Create `backend/.env`** with only the two keys (copy the template: `cp backend/.env.example backend/.env`, then edit these lines):
+1. **Create `Backend/.env`** with only the two keys (copy the template: `cp Backend/.env.example Backend/.env`, then edit these lines):
    ```
    GEMINI_API_KEY=...from Step 3
    ELEVENLABS_API_KEY=...from Step 6
@@ -113,16 +113,16 @@ All of this is done from the repo root, in a terminal on your Mac.
 2. **Get the score data:** you need the PDMX download on your Mac (a folder that contains `mxl/`). It is CC BY 4.0, from Zenodo record 13763756. The import only loads the screened scores (about 1,369 of the rated ones), so it is small.
 3. **Check where you stand** (changes nothing):
    ```bash
-   backend/deploy/setup.sh --check
+   Backend/deployment/setup.sh --check
    ```
-   It lists which tools are installed and which logins are done. Install anything missing, or let it: `INSTALL_TOOLS=1 backend/deploy/setup.sh`.
+   It lists which tools are installed and which logins are done. Install anything missing, or let it: `INSTALL_TOOLS=1 Backend/deployment/setup.sh`.
 4. **Run the stages in this order the first time**, so the Gemini project exists before you make its key:
    ```bash
-   STAGES="tools login gcp" backend/deploy/setup.sh     # three browser logins, then your Google Cloud project
+   STAGES="tools login gcp" Backend/deployment/setup.sh     # three browser logins, then your Google Cloud project
    ```
-   Now do Step 3 (import the project into AI Studio, set up billing, make the key) and put the key in `backend/.env`. Then:
+   Now do Step 3 (import the project into AI Studio, set up billing, make the key) and put the key in `Backend/.env`. Then:
    ```bash
-   backend/deploy/setup.sh                              # does what is left: Neon, R2, secrets, data, deploy
+   Backend/deployment/setup.sh                              # does what is left: Neon, R2, secrets, data, deploy
    ```
    It asks for: the Cloudflare access key pair (Step 5), the PDMX folder, and your support email. It is safe to run again; it skips what already exists and never changes an existing secret.
 5. **The end of the script prints** your service address, the three page addresses and how to read the app key:
@@ -153,7 +153,7 @@ flutter build ipa \
 
 ## When something fails
 
-- Run `backend/deploy/setup.sh --check` and read what it says is missing.
+- Run `Backend/deployment/setup.sh --check` and read what it says is missing.
 - Run the same command again after fixing it; it carries on from where it stopped.
 - If a stage prints a command error, copy the error (not the keys) and show me.
 
@@ -164,4 +164,4 @@ flutter build ipa \
 - [Neon plans](https://neon.com/docs/introduction/plans)
 - [Apple Developer Program enrollment](https://developer.apple.com/programs/enroll/) and [what's included](https://developer.apple.com/programs/whats-included/)
 - [ElevenLabs API pricing](https://elevenlabs.io/pricing/api) and [Terms of Use](https://elevenlabs.io/terms-of-use)
-- Your own repo: `backend/deploy/README.md`, `backend/deploy/setup.sh`, `backend/.env.example`
+- Your own repo: `Documentation/deployment.md`, `Backend/deployment/setup.sh`, `Backend/.env.example`
