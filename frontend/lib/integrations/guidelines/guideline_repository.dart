@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:hu_accomponist/integrations/guidelines/guideline_models.dart';
 import 'package:hu_accomponist/integrations/server/api_client.dart';
 
-/// The guidelines API (backend/guidelines/views.py). Reading is open;
+/// The guidelines API (Backend/features/practice_hub/guidelines/views.py). Reading is open;
 /// writing takes the signed-in person's token and only works for admins and
 /// verified contributors (the server answers 403 to anyone else). Every
 /// failure is an [ApiException] worded for the person.

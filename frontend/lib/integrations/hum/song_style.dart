@@ -1,5 +1,5 @@
 /// The band engine's genres: each is a small band that belongs together.
-/// Mirrors backend/hum/song/presets.py.
+/// Mirrors Backend/features/hum_to_song/song/presets.py.
 enum SongGenre {
   pop('pop', 'Pop'),
   lofi('lofi', 'Lo-fi'),

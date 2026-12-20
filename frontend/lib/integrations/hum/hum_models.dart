@@ -50,7 +50,7 @@ class Instrument {
 }
 
 /// How the song should feel. Mirrors the backend's SongSettings
-/// (backend/hum/engine/talk/settings.py): three dials from 0 to 1 with 0.5
+/// (Backend/features/hum_to_song/engine/talk/settings.py): three dials from 0 to 1 with 0.5
 /// meaning "as hummed", a genre word, the instruments, and how calm or big
 /// each half is. [mood] is read by the band engine only.
 class SongSettings {

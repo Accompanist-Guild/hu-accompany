@@ -1,7 +1,7 @@
 import 'package:hu_accomponist/integrations/hum/song_project.dart';
 
 /// The answer to one typed or spoken chat message
-/// (backend/hum/views_chat.py).
+/// (Backend/features/hum_to_song/views_chat.py).
 class ChatReply {
   final String heard;
 
@@ -77,7 +77,7 @@ class EditResult {
 }
 
 /// Edits the app's own controls send, in the chat's terms
-/// (backend/hum/chat/commands.py).
+/// (Backend/features/hum_to_song/chat/commands.py).
 abstract final class ProjectEdits {
   static Map<String, dynamic> genre(String id) => {
     'action': 'set_genre',

@@ -1,8 +1,8 @@
 // Talks to a real backend, so it only runs when you point it at one:
 //
-//   cd backend && python manage.py runserver 8765
+//   cd Backend && python manage.py runserver 8765
 //   cd frontend && HUM_SERVER=http://127.0.0.1:8765 \
-//       HUM_WAV=../backend/hum/tests/fixtures/hum_sample.wav flutter test test/hum_live_test.dart
+//       HUM_WAV=../Backend/features/hum_to_song/tests/fixtures/hum_sample.wav flutter test test/hum_live_test.dart
 //
 // It checks the app's side of the contract against the backend's real answers:
 // upload, every engine's songs and notes, the band project, and a typed chat message.
@@ -19,7 +19,7 @@ void main() {
   final server = Platform.environment['HUM_SERVER'];
   final wav =
       Platform.environment['HUM_WAV'] ??
-      '../backend/hum/tests/fixtures/hum_sample.wav';
+      '../Backend/features/hum_to_song/tests/fixtures/hum_sample.wav';
 
   group(
     'against a real backend',

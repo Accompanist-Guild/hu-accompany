@@ -1,5 +1,5 @@
 /// The band engine's song as one editable project. Mirrors
-/// backend/hum/song/project.py field for field: the app holds it, the chat
+/// Backend/features/hum_to_song/song/project.py field for field: the app holds it, the chat
 /// and the Studio edit it, and the server renders it. Times are in beats.
 library;
 

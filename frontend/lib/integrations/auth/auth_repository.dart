@@ -12,7 +12,7 @@ class AuthResult {
   const AuthResult({required this.token, required this.user});
 }
 
-/// The accounts API (backend/accounts), as the app uses it. Every failure is
+/// The accounts API (Backend/features/accounts), as the app uses it. Every failure is
 /// an [ApiException] whose message is worded for the person.
 abstract class AuthRepository {
   Future<AuthResult> register({

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hu_accomponist/integrations/hum/chat_models.dart';
 import 'package:hu_accomponist/integrations/hum/song_project.dart';
 
-/// A project as the server sends it (backend/hum/song/project.py to_json).
+/// A project as the server sends it (Backend/features/hum_to_song/song/project.py to_json).
 const Map<String, dynamic> fromServer = {
   'version': 1,
   'tempo': 90.0,

@@ -1,4 +1,4 @@
-/// Authored guidelines (backend/guidelines): "how to play" text attached to
+/// Authored guidelines (Backend/features/practice_hub/guidelines): "how to play" text attached to
 /// tags such as `baroque`, plus measurable rubrics the backend checks on
 /// every phrase.
 library;

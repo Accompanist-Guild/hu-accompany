@@ -6,7 +6,7 @@ import 'package:hu_accomponist/features/quiz/Quiz_Set.dart';
 import 'package:hu_accomponist/integrations/server/ServerDiscovery.dart';
 import 'package:hu_accomponist/integrations/server/server_auth.dart';
 
-/// Thin client for the backend's quiz package (backend/quiz).
+/// Thin client for the backend's quiz package (Backend/features/music_quiz).
 ///
 /// Follows the same shape as ScoreRepository: the address is discovered
 /// over mDNS rather than hardcoded, and a network-level failure retries

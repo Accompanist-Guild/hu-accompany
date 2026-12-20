@@ -8,7 +8,7 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 
-	<!-- What leaves the phone for our server. Must match the public Privacy Policy (backend/legal/privacy.html)
+	<!-- What leaves the phone for our server. Must match the public Privacy Policy (Backend/server/legal_pages/privacy.html)
 	     and the App Privacy answers in docs/app-store/submission-checklist.md.
 	     This is the app as released: accounts on (LOGIN_REQUIRED, the app's default; the server's LOGIN_REQUIRED
 	     must be on too, so the policy describes them) and no Talk mode (TALK_MODE off). Building with
