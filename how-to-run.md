@@ -13,6 +13,13 @@ export DYLD_LIBRARY_PATH=/opt/homebrew/lib
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8000
 ```
+Window device download
+```
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install --no-deps basic-pitch
+pip install pyvips-binary    # Windows replacement for `brew install vips`
+```
 
 FOR KELVIN, instead of the DYLD_LIBRARY_PATH line:
 

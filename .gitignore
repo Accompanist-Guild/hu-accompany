@@ -139,3 +139,5 @@ user-accounts-storage.md
 
 # Local user-table backups (contain password hashes)
 backend/backups/
+
+ignoredfilestransfer/
