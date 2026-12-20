@@ -131,7 +131,7 @@ class ScoreSection {
 /// show each note the moment it is played instead of after the bar has been
 /// sent off and judged.
 ///
-/// Rust sends three kinds of record (see native_ffi/README.md):
+/// Rust sends three kinds of record (see Setup/Engine/native_ffi/README.md):
 ///  * a written note starting (`note_id` > 0, no end): it was played, at the
 ///    right pitch (Rust only recognises the written pitch). Its timing makes
 ///    it perfect, close, early or late ([Strictness]);

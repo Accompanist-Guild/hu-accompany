@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 class AudioProblem {
   const AudioProblem(this.code, this.message);
 
-  /// Codes of native_ffi/src/audio.rs.
+  /// Codes of Setup/Engine/native_ffi/src/audio.rs.
   final int code;
   final String message;
 
@@ -26,7 +26,7 @@ class AudioProblem {
 /// dart:ffi bridge to the Rust audio capture entry points.
 ///
 /// These are deliberately NOT part of the flutter_rust_bridge API: in
-/// native_ffi/src/lib.rs `listen_audio`, `stop_audio`, `audio_status` and
+/// Setup/Engine/native_ffi/src/lib.rs `listen_audio`, `stop_audio`, `audio_status` and
 /// `audio_error_message` are marked `#[frb(ignore)]` and exported as plain C
 /// symbols, which ios/recording_bridge.c re-exports under the stable names
 /// `start_recording` / `stop_recording` / `recording_status` /
@@ -112,7 +112,7 @@ class AudioNative {
     }
   }
 
-  /// The engine's own entry points (see native_ffi/src/lib.rs): on macOS
+  /// The engine's own entry points (see Setup/Engine/native_ffi/src/lib.rs): on macOS
   /// from the framework flutter_rust_bridge has already loaded, or loaded
   /// here; on Windows from native_ffi.dll beside the app (cargokit names it
   /// after the crate).

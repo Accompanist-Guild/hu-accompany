@@ -124,7 +124,7 @@ Backend/.wrangler/
 Frontend/website/engine/
 Frontend/website/viewer/
 Frontend/website/licenses.html
-web_engine/target/
+Setup/Engine/web_engine/target/
 Frontend/website/dist/
 
 # Private notes on how user accounts are stored

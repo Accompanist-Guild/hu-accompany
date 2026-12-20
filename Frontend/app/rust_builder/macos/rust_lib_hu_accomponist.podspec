@@ -27,12 +27,12 @@ A new Flutter FFI plugin project.
   # The audio engine (CoreAudio, through the cpal crate) needs these at the final link.
   s.frameworks = 'CoreAudio', 'AudioToolbox', 'AudioUnit', 'CoreFoundation'
 
-  # cargokit names the library after the crate in native_ffi/Cargo.toml ("native_ffi"), not after this pod, so the
+  # cargokit names the library after the crate in Setup/Engine/native_ffi/Cargo.toml ("native_ffi"), not after this pod, so the
   # file it builds is libnative_ffi.a.
   s.script_phase = {
     :name => 'Build Rust library',
     # First argument is relative path to the `rust` folder, second is name of rust library
-    :script => 'sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../../../native_ffi native_ffi',
+    :script => 'sh "$PODS_TARGET_SRCROOT/../cargokit/build_pod.sh" ../../../../Setup/Engine/native_ffi native_ffi',
     :execution_position => :before_compile,
     :input_files => ['${BUILT_PRODUCTS_DIR}/cargokit_phony'],
     # Let XCode know that the static library referenced in -force_load below is

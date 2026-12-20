@@ -6,6 +6,6 @@ cd "$(dirname "$0")"
 # SIMD: the pitch network runs about 2.3x faster with it (every current browser has it).
 RUSTFLAGS='--cfg getrandom_backend="wasm_js" -C target-feature=+simd128' \
   cargo build --release --target wasm32-unknown-unknown
-wasm-bindgen --target web --no-typescript --out-dir ../Frontend/website/engine --out-name engine \
+wasm-bindgen --target web --no-typescript --out-dir ../../../Frontend/website/engine --out-name engine \
   target/wasm32-unknown-unknown/release/web_engine.wasm
-ls -lh ../Frontend/website/engine
+ls -lh ../../../Frontend/website/engine

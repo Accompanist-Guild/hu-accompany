@@ -6,9 +6,9 @@ set -e
 unset BINDGEN_EXTRA_CLANG_ARGS
 unset SDKROOT
 
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"  # repo root (this file is in Setup/)
 APP="$ROOT/Frontend/app"
-ENGINE="$ROOT/native_ffi"
+ENGINE="$ROOT/Setup/Engine/native_ffi"
 
 echo "1. Generating Dart glue code..."
 cd "$APP"

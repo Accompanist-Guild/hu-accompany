@@ -168,7 +168,7 @@ class PhraseUploadService {
   ///
   /// `note_id`, `has_accent` and `volume` are optional (`raw.get`) and are
   /// sent only when Rust supplied them. `volume` is how loudly the note was
-  /// played, 0.0..1.0 (native_ffi/src/volume.rs); the backend does not judge
+  /// played, 0.0..1.0 (Setup/Engine/native_ffi/src/volume.rs); the backend does not judge
   /// dynamics from it yet. `isEnd` is a stream-control flag marking the
   /// last note of a phrase, not performance data, so it is not sent.
   @visibleForTesting

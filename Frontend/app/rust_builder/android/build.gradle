@@ -51,6 +51,6 @@ android {
 
 apply from: "../cargokit/gradle/plugin.gradle"
 cargokit {
-    manifestDir = "../../../../native_ffi"
+    manifestDir = "../../../../Setup/Engine/native_ffi"
     libname = "rust_lib_hu_accomponist"
 }

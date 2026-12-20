@@ -1,4 +1,4 @@
-rust_root: "../../native_ffi/"
+rust_root: "../../Setup/Engine/native_ffi/"
 rust_input: "crate::api"
 dart_output: "lib/src/rust"
 

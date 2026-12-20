@@ -3,8 +3,8 @@
 # "Apple could not verify" warning. Used by .github/workflows/release.yml; see docs/releasing.md for where each
 # setting comes from.
 #
-#   scripts/sign_macos.sh app <App.app>     sign everything inside it, then the app (hardened runtime)
-#   scripts/sign_macos.sh dmg <file.dmg>    sign the disk image, notarize it, staple the ticket to it
+#   Setup/release_scripts/sign_macos.sh app <App.app>     sign everything inside it, then the app (hardened runtime)
+#   Setup/release_scripts/sign_macos.sh dmg <file.dmg>    sign the disk image, notarize it, staple the ticket to it
 #
 # Reads from the environment:
 #   MACOS_CERT_P12_BASE64, MACOS_CERT_PASSWORD   the "Developer ID Application" certificate and its key (.p12)
@@ -17,7 +17,7 @@ set -euo pipefail
 usage() { echo "usage: $0 app <App.app> | dmg <file.dmg>" >&2; exit 2; }
 [ "$#" -eq 2 ] || usage
 what="$1" target="$2"
-here="$(cd "$(dirname "$0")/.." && pwd)"
+here="$(cd "$(dirname "$0")/../.." && pwd)"  # repo root (this file is in Setup/release_scripts/)
 entitlements="$here/Frontend/app/macos/Runner/Release.entitlements"
 keychain="$HOME/Library/Keychains/accompanist-signing.keychain-db"
 

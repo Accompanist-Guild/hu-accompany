@@ -390,7 +390,7 @@ fn neural_processing_loop(mut intake: Intake, sample_rate: u32, net: StreamingPi
 
 /// The neural pipeline, fed audio as it arrives: the app's processing thread
 /// pushes the microphone's chunks into it, and the website's engine
-/// (web_engine/) the browser's. Notes go out through `publish` as they are
+/// (Setup/Engine/web_engine/) the browser's. Notes go out through `publish` as they are
 /// heard, and the ones still sounding at `finish`.
 pub struct NeuralSession {
     net: StreamingPitchNet,

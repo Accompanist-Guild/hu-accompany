@@ -2,7 +2,7 @@
 # Packs the built macOS app into a .dmg (the app next to an Applications shortcut, so installing is a drag),
 # and writes a .sha256 file beside it so people can check their download.
 #
-#   scripts/package_macos_dmg.sh <path/to/App.app> <output.dmg>
+#   Setup/release_scripts/package_macos_dmg.sh <path/to/App.app> <output.dmg>
 #
 # Used by .github/workflows/release.yml; run it by hand to test a release locally.
 set -euo pipefail

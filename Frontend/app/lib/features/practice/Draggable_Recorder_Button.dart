@@ -234,7 +234,7 @@ class _Draggable_Recorder_ButtonState extends State<Draggable_Recorder_Button>
       // Actually turn the microphone on. This is a dart:ffi call, not a
       // flutter_rust_bridge one: src/rust/api.dart exposes only
       // initSession/getUserData/notesStream, because listen_audio and
-      // stop_audio are `#[frb(ignore)]` in native_ffi/src/lib.rs and reach
+      // stop_audio are `#[frb(ignore)]` in Setup/Engine/native_ffi/src/lib.rs and reach
       // Dart as C symbols instead (see Audio_Native.dart).
       final failure = AudioNative().begin();
       if (failure != null) _dropSubscription();

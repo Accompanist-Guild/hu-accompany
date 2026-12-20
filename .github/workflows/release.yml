@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      # Developer ID signing and notarizing (scripts/sign_macos.sh; docs/releasing.md says where each comes from).
+      # Developer ID signing and notarizing (Setup/release_scripts/sign_macos.sh; docs/releasing.md says where each comes from).
       # Without them the app is built unsigned, as before, and macOS warns whoever opens it.
       MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
       MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
@@ -84,7 +84,7 @@ jobs:
           # Where the app looks for a newer version on starting (lib/integrations/updates/update_checker.dart).
           UPDATE_FEED: https://api.github.com/repos/${{ github.repository }}/releases/latest
         run: |
-          source ../../scripts/release_defines.sh
+          source ../../Setup/release_scripts/release_defines.sh
           flutter pub get
           flutter build macos --release \
             --build-name="$VERSION" \
@@ -92,13 +92,13 @@ jobs:
             "${defines[@]}"
 
       - name: Sign the app (Developer ID)
-        run: scripts/sign_macos.sh app Frontend/app/build/macos/Build/Products/Release/Accompanist.app
+        run: Setup/release_scripts/sign_macos.sh app Frontend/app/build/macos/Build/Products/Release/Accompanist.app
 
       - name: Package the .dmg
-        run: scripts/package_macos_dmg.sh Frontend/app/build/macos/Build/Products/Release/Accompanist.app Accompanist-macos.dmg
+        run: Setup/release_scripts/package_macos_dmg.sh Frontend/app/build/macos/Build/Products/Release/Accompanist.app Accompanist-macos.dmg
 
       - name: Sign the .dmg and have Apple notarize it
-        run: scripts/sign_macos.sh dmg Accompanist-macos.dmg
+        run: Setup/release_scripts/sign_macos.sh dmg Accompanist-macos.dmg
 
       - name: Check the packaged app
         run: |
@@ -165,8 +165,7 @@ jobs:
         with:
           sparse-checkout: |
             Frontend
-            native_ffi
-            scripts
+            Setup
             .github
 
       - uses: subosito/flutter-action@v2
@@ -193,7 +192,7 @@ jobs:
         working-directory: Frontend/app
         env: *build-settings
         run: |
-          source ../../scripts/release_defines.sh
+          source ../../Setup/release_scripts/release_defines.sh
           flutter build windows --release \
             --build-name="$VERSION" \
             --build-number="$GITHUB_RUN_NUMBER" \
@@ -216,7 +215,7 @@ jobs:
             "-DAppVersion=$VERSION" \
             "-DSourceDir=$(cygpath -w "$PWD/frontend/build/windows/x64/runner/Release")" \
             "-DOutputDir=$(cygpath -w "$PWD")" \
-            scripts/windows_installer.iss
+            Setup/release_scripts/windows_installer.iss
 
       - name: Check the installer
         shell: pwsh

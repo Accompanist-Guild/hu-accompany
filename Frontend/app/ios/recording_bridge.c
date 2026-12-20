@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Exported by libnative_ffi.a / libnative_ffi_sim.a (native_ffi/src/lib.rs).
+// Exported by libnative_ffi.a / libnative_ffi_sim.a (Setup/Engine/native_ffi/src/lib.rs).
 extern int32_t listen_audio(void);
 extern void stop_audio(void);
 extern int32_t audio_status(void);
@@ -22,7 +22,7 @@ extern size_t audio_error_message(uint8_t *buf, size_t cap);
 #define DART_EXPORT __attribute__((visibility("default"), used))
 
 // 0 on success (also when already recording), else an error code; the codes
-// are listed in native_ffi/src/audio.rs and mirrored in Audio_Native.dart.
+// are listed in Setup/Engine/native_ffi/src/audio.rs and mirrored in Audio_Native.dart.
 DART_EXPORT int32_t start_recording(void) {
     int32_t status = listen_audio();
     fprintf(stderr, "[AudioBridge] start_recording -> %d\n", status);

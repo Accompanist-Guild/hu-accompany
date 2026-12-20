@@ -5,7 +5,7 @@ import 'package:hu_accomponist/integrations/feedback/Phrase_send2_server.dart';
 import 'package:hu_accomponist/src/rust/models.dart';
 
 // `volume` is how loudly Rust heard a note played (0.0 quiet .. 1.0 loud, see
-// native_ffi/src/volume.rs). It has to survive the two hops Dart makes:
+// Setup/Engine/native_ffi/src/volume.rs). It has to survive the two hops Dart makes:
 // Rust -> Dart notes -> the JSON sent to /api/feedback/phrase, and the JSON
 // from getUserData() -> Dart notes.
 void main() {
