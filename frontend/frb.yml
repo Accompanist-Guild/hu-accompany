@@ -1,3 +1,0 @@
-rust_crate_dir: ../native_ffi
-rust_input: crate
-dart_output: lib/src/rust

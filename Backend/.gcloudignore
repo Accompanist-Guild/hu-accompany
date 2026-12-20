@@ -1,0 +1,9 @@
+# What `gcloud builds submit` (deployment/cloud-run.sh) leaves out of the upload. The Docker build
+# ignores the same things (.dockerignore), but the upload happens first and would otherwise send
+# them all to Google: mxl.tar alone is 2 GB.
+.gcloudignore
+#!include:.dockerignore
+# .dockerignore lists the Dockerfile (Docker reads it anyway, it just stays out of the image), but Cloud Build needs
+# it in the upload to build at all.
+!Dockerfile
+mxl.tar

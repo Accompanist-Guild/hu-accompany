@@ -1,0 +1,21 @@
+# Keep the image small and keep secrets and local data out of it.
+
+# Local environments, secrets, and local data
+mxl.tar
+.venv/
+.env
+.env.*
+!.env.example
+db.sqlite3
+# Data lives outside Backend/, in the repo's Datas/ folder, so none of it reaches the image.
+
+# Notes that aren't part of the running server
+*.md
+
+# Python and tooling noise
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+Dockerfile
+.dockerignore
