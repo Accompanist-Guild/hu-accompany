@@ -75,9 +75,22 @@ Step 'backend: pytest (hum engine)' $BackendDir { & $py -m pytest -q }
 
 # ---------------------------------------------------------------- App
 if (Have flutter) {
+    # A local Flutter newer than the one CI pins re-resolves pubspec.lock and reorders the generated
+    # plugin files. Those changes are put back afterwards, unless the files were already edited.
+    $generated = @('pubspec.lock', 'macos/Flutter/GeneratedPluginRegistrant.swift', 'windows/flutter')
+    Push-Location $AppDir
+    $alreadyEdited = [bool](git status --porcelain -- $generated)
+    Pop-Location
+
     Step 'app: flutter pub get' $AppDir { flutter pub get }
     Step 'app: flutter analyze' $AppDir { flutter analyze --no-fatal-infos }
     Step 'app: flutter test' $AppDir { flutter test }
+
+    if (-not $alreadyEdited) {
+        Push-Location $AppDir
+        git checkout -- $generated 2>$null
+        Pop-Location
+    }
 } else {
     Skip 'app: flutter' 'flutter not installed'
 }
